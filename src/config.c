@@ -104,6 +104,7 @@ void config_defaults(Config *c)
     hotkey_parse(L"Shift+F4", &c->mod[HK_OCRCOPY], &c->vk[HK_OCRCOPY]);
     hotkey_parse(L"Ctrl+Q", &c->mod[HK_TRANS_POPUP], &c->vk[HK_TRANS_POPUP]);
     hotkey_parse(L"Ctrl+Shift+Q", &c->mod[HK_TRANS_WIN], &c->vk[HK_TRANS_WIN]);
+    hotkey_parse(L"F2", &c->mod[HK_RECORD], &c->vk[HK_RECORD]);
     c->tray = true;
     c->pin_top = true;
     c->pin_text = true;
@@ -117,6 +118,19 @@ void config_defaults(Config *c)
     c->trans_mouse_mode = false;
     c->trans_instant = true;
     c->trans_popup_pin = false;
+    c->rec_fps = 30;
+    c->rec_sys_audio = true;
+    c->rec_mic = false;
+    c->rec_auto_zoom = true;
+    c->rec_zoom_depth = 20;
+    c->rec_ripple = true;
+    c->rec_keys = true;
+    c->rec_blur = true;
+    c->rec_bg = 1;
+    c->rec_aspect = 0;
+    c->rec_padding = 8;
+    c->rec_corner = 12;
+    c->rec_shadow = true;
 }
 
 void config_path(WCHAR *out, int cap) { ini_path(out, cap); }
@@ -129,7 +143,8 @@ static const WCHAR *kHkKeys[HK_COUNT] = {NULL,
                                          L"ocr_hotkey",
                                          L"ocr_copy_hotkey",
                                          L"translate_hotkey",
-                                         L"translate_win_hotkey"};
+                                         L"translate_win_hotkey",
+                                         L"record_hotkey"};
 static const WCHAR *kThemes[] = {L"auto", L"light", L"dark"}; /* by THEME_* */
 static const WCHAR *kDetects[] = {L"controls", L"windows", L"elements"}; /* by DETECT_* */
 static const WCHAR *kTransServices[TR_SVC_COUNT] = {L"google", L"mymemory"};
@@ -254,6 +269,21 @@ bool config_load(Config *c)
     c->trans_mouse_mode = GetPrivateProfileIntW(L"sniplite", L"trans_mouse_mode", 0, path) != 0;
     c->trans_instant = GetPrivateProfileIntW(L"sniplite", L"trans_instant", 1, path) != 0;
     c->trans_popup_pin = GetPrivateProfileIntW(L"sniplite", L"trans_popup_pin", 0, path) != 0;
+    /* Recorder settings */
+    int fps = (int)GetPrivateProfileIntW(L"sniplite", L"rec_fps", 30, path);
+    c->rec_fps = fps >= 50 ? 60 : 30;
+    c->rec_sys_audio = GetPrivateProfileIntW(L"sniplite", L"rec_sys_audio", 1, path) != 0;
+    c->rec_mic = GetPrivateProfileIntW(L"sniplite", L"rec_mic", 0, path) != 0;
+    c->rec_auto_zoom = GetPrivateProfileIntW(L"sniplite", L"rec_auto_zoom", 1, path) != 0;
+    c->rec_zoom_depth = CLAMPI((int)GetPrivateProfileIntW(L"sniplite", L"rec_zoom_depth", 20, path), 15, 30);
+    c->rec_ripple = GetPrivateProfileIntW(L"sniplite", L"rec_ripple", 1, path) != 0;
+    c->rec_keys = GetPrivateProfileIntW(L"sniplite", L"rec_keys", 1, path) != 0;
+    c->rec_blur = GetPrivateProfileIntW(L"sniplite", L"rec_blur", 1, path) != 0;
+    c->rec_bg = CLAMPI((int)GetPrivateProfileIntW(L"sniplite", L"rec_bg", 1, path), 0, 6);
+    c->rec_aspect = CLAMPI((int)GetPrivateProfileIntW(L"sniplite", L"rec_aspect", 0, path), 0, 3);
+    c->rec_padding = CLAMPI((int)GetPrivateProfileIntW(L"sniplite", L"rec_padding", 8, path), 0, 16);
+    c->rec_corner = CLAMPI((int)GetPrivateProfileIntW(L"sniplite", L"rec_corner", 12, path), 0, 24);
+    c->rec_shadow = GetPrivateProfileIntW(L"sniplite", L"rec_shadow", 1, path) != 0;
 
     char *text = ini_text(path);
     ini_utf8(text, "save_dir", c->save_dir, COUNTOF(c->save_dir));
@@ -296,6 +326,13 @@ bool config_save(const Config *c)
              kTransServices[CLAMPI(c->trans_service, 0, TR_SVC_COUNT - 1)], c->trans_src, c->trans_dst, c->trans_alt,
              c->trans_double_ctrl ? 1 : 0, c->trans_mouse_mode ? 1 : 0, c->trans_instant ? 1 : 0,
              c->trans_popup_pin ? 1 : 0);
+    str_addf(&s,
+             L"rec_fps=%d\r\nrec_sys_audio=%d\r\nrec_mic=%d\r\nrec_auto_zoom=%d\r\nrec_zoom_depth=%d\r\n"
+             L"rec_ripple=%d\r\nrec_keys=%d\r\nrec_blur=%d\r\nrec_bg=%d\r\nrec_aspect=%d\r\n"
+             L"rec_padding=%d\r\nrec_corner=%d\r\nrec_shadow=%d\r\n",
+             c->rec_fps, c->rec_sys_audio ? 1 : 0, c->rec_mic ? 1 : 0, c->rec_auto_zoom ? 1 : 0, c->rec_zoom_depth,
+             c->rec_ripple ? 1 : 0, c->rec_keys ? 1 : 0, c->rec_blur ? 1 : 0, c->rec_bg, c->rec_aspect,
+             c->rec_padding, c->rec_corner, c->rec_shadow ? 1 : 0);
     str_addf(&s, L"lang=%s\r\n", lang_choice() == LG_AUTO ? L"auto" : lang_code(lang_choice()));
     /* UTF-8 without BOM: Notepad shows the comments, and the ASCII keys/values
      * read back fine through GetPrivateProfileString. */
@@ -345,5 +382,25 @@ void config_set_mouse_mode(bool on)
     Config c;
     config_load(&c);
     c.trans_mouse_mode = on;
+    config_save(&c);
+}
+
+void config_set_rec(const Config *rec)
+{
+    Config c;
+    config_load(&c);
+    c.rec_fps = rec->rec_fps;
+    c.rec_sys_audio = rec->rec_sys_audio;
+    c.rec_mic = rec->rec_mic;
+    c.rec_auto_zoom = rec->rec_auto_zoom;
+    c.rec_zoom_depth = rec->rec_zoom_depth;
+    c.rec_ripple = rec->rec_ripple;
+    c.rec_keys = rec->rec_keys;
+    c.rec_blur = rec->rec_blur;
+    c.rec_bg = rec->rec_bg;
+    c.rec_aspect = rec->rec_aspect;
+    c.rec_padding = rec->rec_padding;
+    c.rec_corner = rec->rec_corner;
+    c.rec_shadow = rec->rec_shadow;
     config_save(&c);
 }

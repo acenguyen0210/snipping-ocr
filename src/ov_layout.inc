@@ -64,8 +64,9 @@
 #define B_FRONT                      29    /* in the property bar, with B_BACK */
 #define B_BACK                       30
 #define B_COPY                       31
-#define B_LAST                       B_COPY /* the commands are B_UNDO .. B_LAST */
-#define TB_ITEMS                     23    /* entries of kTbOrder, separators included; kTbPlain has two less */
+#define B_RECORD                     32
+#define B_LAST                       B_RECORD /* the commands are B_UNDO .. B_LAST */
+#define TB_ITEMS                     24    /* entries of kTbOrder, separators included; kTbPlain has two less */
 #define B_SIZE                       40
 #define B_COLOR                      50
 #define ACT_COPY                     0
@@ -73,6 +74,7 @@
 #define ACT_PIN                      2
 #define ACT_OCR                      3
 #define ACT_LONG                     4
+#define ACT_RECORD                   5
 #define SHOT_MAX_TILES               16
 
 /* Tile */

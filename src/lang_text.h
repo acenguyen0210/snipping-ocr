@@ -14,6 +14,7 @@ X(HELP,
   "  sniplite capture             开始截图，和按 F1 一样\n"
   "  sniplite capture --full --out a.png        整个屏幕存成文件\n"
   "  sniplite capture --rect 0,0,800,600        截这块区域到剪贴板\n"
+  "  sniplite record [--pick|--full|--stop]     录屏（自动缩放到点击处）\n"
   "  sniplite pin [图片]          贴到屏幕，不给图片就贴剪贴板\n"
   "  sniplite ocr                 框选一块区域识别文字，加 --copy 直接复制\n"
   "  sniplite settings            打开首选项\n"
@@ -35,6 +36,7 @@ X(HELP,
   "  sniplite capture             開始截圖，和按 F1 一樣\n"
   "  sniplite capture --full --out a.png        整個螢幕存成檔案\n"
   "  sniplite capture --rect 0,0,800,600        截這塊區域到剪貼簿\n"
+  "  sniplite record [--pick|--full|--stop]     錄影（自動縮放點擊處）\n"
   "  sniplite pin [圖片]          貼到螢幕，不給圖片就貼剪貼簿\n"
   "  sniplite ocr                 框選一塊區域辨識文字，加 --copy 直接複製\n"
   "  sniplite settings            開啟偏好設定\n"
@@ -56,6 +58,7 @@ X(HELP,
   "  sniplite capture             start a capture, like pressing F1\n"
   "  sniplite capture --full --out a.png        save the whole screen to a file\n"
   "  sniplite capture --rect 0,0,800,600        copy that area to the clipboard\n"
+  "  sniplite record [--pick|--full|--stop]     screen recording with auto-zoom\n"
   "  sniplite pin [image]         pin an image, or the clipboard without one\n"
   "  sniplite ocr                 select an area and read its text; --copy copies it at once\n"
   "  sniplite settings            open Settings\n"
@@ -77,6 +80,7 @@ X(HELP,
   "  sniplite capture             キャプチャ開始（F1 と同じ）\n"
   "  sniplite capture --full --out a.png        画面全体をファイルに保存\n"
   "  sniplite capture --rect 0,0,800,600        この範囲をクリップボードにコピー\n"
+  "  sniplite record [--pick|--full|--stop]     画面録画（クリック自動ズーム対応）\n"
   "  sniplite pin [画像]          画像をピン留め（省略時はクリップボード）\n"
   "  sniplite ocr                 範囲を選んで文字を読み取る。--copy でそのままコピー\n"
   "  sniplite settings            設定を開く\n"
@@ -98,6 +102,7 @@ X(HELP,
   "  sniplite capture             캡처 시작 (F1과 같음)\n"
   "  sniplite capture --full --out a.png        전체 화면을 파일로 저장\n"
   "  sniplite capture --rect 0,0,800,600        이 영역을 클립보드에 복사\n"
+  "  sniplite record [--pick|--full|--stop]     화면 녹화 (클릭 자동 줌)\n"
   "  sniplite pin [이미지]        화면에 고정 (이미지가 없으면 클립보드)\n"
   "  sniplite ocr                 영역을 선택해 텍스트 인식, --copy 는 바로 복사\n"
   "  sniplite settings            설정 열기\n"
@@ -119,6 +124,7 @@ X(HELP,
   "  sniplite capture             lancer une capture, comme avec F1\n"
   "  sniplite capture --full --out a.png        enregistrer tout l'écran dans un fichier\n"
   "  sniplite capture --rect 0,0,800,600        copier cette zone dans le presse-papiers\n"
+  "  sniplite record [--pick|--full|--stop]     enregistrement vidéo avec zoom auto\n"
   "  sniplite pin [image]         épingler une image, sinon le presse-papiers\n"
   "  sniplite ocr                 sélectionner une zone et lire son texte ; --copy le copie aussitôt\n"
   "  sniplite settings            ouvrir les préférences\n"
@@ -140,6 +146,7 @@ X(HELP,
   "  sniplite capture             Aufnahme starten, wie mit F1\n"
   "  sniplite capture --full --out a.png        ganzen Bildschirm in eine Datei speichern\n"
   "  sniplite capture --rect 0,0,800,600        diesen Bereich in die Zwischenablage kopieren\n"
+  "  sniplite record [--pick|--full|--stop]     Bildschirmaufnahme mit Auto-Zoom\n"
   "  sniplite pin [Bild]          Bild anheften, ohne Bild die Zwischenablage\n"
   "  sniplite ocr                 Bereich wählen und Text erkennen; --copy kopiert ihn sofort\n"
   "  sniplite settings            Einstellungen öffnen\n"
@@ -161,6 +168,7 @@ X(HELP,
   "  sniplite capture             iniciar una captura, como con F1\n"
   "  sniplite capture --full --out a.png        guardar toda la pantalla en un archivo\n"
   "  sniplite capture --rect 0,0,800,600        copiar esa zona al portapapeles\n"
+  "  sniplite record [--pick|--full|--stop]     grabar pantalla con zoom automático\n"
   "  sniplite pin [imagen]        fijar una imagen o, sin ella, el portapapeles\n"
   "  sniplite ocr                 seleccionar una zona y leer su texto; --copy lo copia al momento\n"
   "  sniplite settings            abrir los ajustes\n"
@@ -176,7 +184,7 @@ X(HELP,
   "\n"
   "Códigos de salida: 0 correcto, 1 error, 2 argumentos incorrectos, 3 no iniciado, 4 nada que fijar, 5 atajo en uso\n",
 
-  ": công cụ chụp ảnh màn hình và dịch nhanh gọn nhẹ\n\n  sniplite                     khởi động (hiện trạng thái nếu đang chạy)\n  sniplite capture             bắt đầu chụp ảnh, giống nhấn F1\n  sniplite capture --full --out a.png        lưu toàn màn hình thành tệp\n  sniplite capture --rect 0,0,800,600        chụp vùng này vào bộ nhớ tạm\n  sniplite pin [ảnh]           ghim ảnh lên màn hình, bỏ trống để ghim bộ nhớ tạm\n  sniplite ocr                 chọn vùng để nhận diện chữ; --copy để sao chép ngay\n  sniplite translate [chữ]     mở cửa sổ dịch hoặc dịch nhanh văn bản\n  sniplite settings            mở Cài đặt\n  sniplite update              kiểm tra cập nhật; --install để cài bản mới\n  sniplite status              xem trạng thái\n  sniplite quit                thoát\n\nMẹo:\n  capture có thể kèm --clip (sao chép) và --pin (ghim), dùng cùng lúc được\n  start đổi phím tắt tạm thời: --hotkey Ctrl+Alt+A (còn có --pin-hotkey, --toggle-hotkey)\n  start --gdi dùng chế độ tiết kiệm RAM, --dxgi quay về chế độ nhanh nhất\n  thêm --json vào bất kỳ lệnh nào để xuất định dạng cho chương trình đọc\n\nMã thoát: 0 thành công, 1 thất bại, 2 sai tham số, 3 chưa chạy, 4 không có gì để ghim, 5 trùng phím tắt\n")
+  ": công cụ chụp ảnh màn hình và dịch nhanh gọn nhẹ\n\n  sniplite                     khởi động (hiện trạng thái nếu đang chạy)\n  sniplite capture             bắt đầu chụp ảnh, giống nhấn F1\n  sniplite capture --full --out a.png        lưu toàn màn hình thành tệp\n  sniplite capture --rect 0,0,800,600        chụp vùng này vào bộ nhớ tạm\n  sniplite record [--pick|--full|--stop]     quay màn hình tự động zoom khi bấm chuột\n  sniplite pin [ảnh]           ghim ảnh lên màn hình, bỏ trống để ghim bộ nhớ tạm\n  sniplite ocr                 chọn vùng để nhận diện chữ; --copy để sao chép ngay\n  sniplite translate [chữ]     mở cửa sổ dịch hoặc dịch nhanh văn bản\n  sniplite settings            mở Cài đặt\n  sniplite update              kiểm tra cập nhật; --install để cài bản mới\n  sniplite status              xem trạng thái\n  sniplite quit                thoát\n\nMẹo:\n  capture có thể kèm --clip (sao chép) và --pin (ghim), dùng cùng lúc được\n  start đổi phím tắt tạm thời: --hotkey Ctrl+Alt+A (còn có --pin-hotkey, --toggle-hotkey)\n  start --gdi dùng chế độ tiết kiệm RAM, --dxgi quay về chế độ nhanh nhất\n  thêm --json vào bất kỳ lệnh nào để xuất định dạng cho chương trình đọc\n\nMã thoát: 0 thành công, 1 thất bại, 2 sai tham số, 3 chưa chạy, 4 không có gì để ghim, 5 trùng phím tắt\n")
 
 X(NO_EXE,
   "找不到 sniplite.exe，它必须和 sniplite.com 放在同一个文件夹里\n",
@@ -387,6 +395,8 @@ X(ST_HK_TRANS_POPUP,
   "划词翻译热键", "劃詞翻譯快速鍵", "Quick translate", "ポップアップ翻訳", "빠른 번역", "Trad. rapide", "Schnellübers.", "Trad. rápida", "Dịch nhanh")
 X(ST_HK_TRANS_WIN,
   "翻译窗口热键", "翻譯視窗快速鍵", "Translator key", "翻訳ウィンドウ", "번역 창", "Fenêtre trad.", "Übersetzer", "Traductor", "Cửa sổ dịch")
+X(ST_HK_RECORD,
+  "录屏热键", "錄影快速鍵", "Record key", "録画キー", "녹화 단축키", "Touche enreg.", "Aufnahmetaste", "Atajo grabar", "Phím quay màn hình")
 X(ST_RUNNING,
   "sniplite %s 正在后台运行（PID %lu）\n", "sniplite %s 正在背景執行（PID %lu）\n",
   "sniplite %s is running (PID %lu)\n", "sniplite %s 実行中（PID %lu）\n", "sniplite %s 실행 중 (PID %lu)\n",
@@ -441,6 +451,8 @@ X(TRAY_PIN,
   "\nGhim ảnh %s")
 X(TRAY_TRANSLATE,
   "\n翻译 %s", "\n翻譯 %s", "\nTranslate %s", "\n翻訳 %s", "\n번역 %s", "\nTraduire %s", "\nÜbersetzen %s", "\nTraducir %s", "\nDịch nhanh %s")
+X(TRAY_RECORD,
+  "\n录屏 %s", "\n錄影 %s", "\nRecord %s", "\n録画 %s", "\n녹화 %s", "\nEnregistrer %s", "\nAufnehmen %s", "\nGrabar %s", "\nQuay màn hình %s")
 X(UPD_BALLOON_TITLE,
   "sniplite 有新版本", "sniplite 有新版本", "sniplite update", "sniplite の新バージョン", "sniplite 새 버전",
   "Mise à jour de sniplite", "sniplite-Update", "Actualización de sniplite",
@@ -568,6 +580,9 @@ X(ERR_UNKNOWN_CMD,
 /* ---- tray menu ---- */
 X(M_CAPTURE, "截屏", "截圖", "Capture", "キャプチャ", "캡처", "Capturer", "Aufnehmen", "Capturar",
   "Chụp màn hình")
+X(M_RECORD, "录屏", "錄影", "Screen record", "画面録画", "화면 녹화",
+  "Enregistrer l'écran", "Bildschirm aufnehmen", "Grabar pantalla",
+  "Quay màn hình")
 X(M_PIN, "贴图", "貼圖", "Pin", "ピン留め", "고정", "Épingler", "Anheften", "Fijar",
   "Ghim bộ nhớ tạm")
 X(M_TRANSLATE,
@@ -640,6 +655,8 @@ X(TAB_GENERAL, "常规", "一般", "General", "全般", "일반", "Général", "
   "Chung")
 X(TAB_CAPTURE, "截屏", "截圖", "Capture", "キャプチャ", "캡처", "Capture", "Aufnahme", "Captura",
   "Chụp ảnh")
+X(TAB_RECORD, "录屏", "錄影", "Record", "録画", "녹화", "Vidéo", "Video", "Grabar",
+  "Quay phim")
 X(TAB_HOTKEYS, "控制", "快速鍵", "Hotkeys", "ホットキー", "단축키", "Raccourcis", "Tasten", "Atajos",
   "Phím tắt")
 X(TAB_TRANSLATE,
@@ -797,6 +814,8 @@ X(H_TRANS_POPUP,
   "快速翻译:", "快速翻譯:", "Quick translate:", "クイック翻訳:", "빠른 번역:", "Trad. rapide :", "Schnellübers.:", "Trad. rápida:", "Dịch nhanh:")
 X(H_TRANS_WIN,
   "翻译窗口:", "翻譯視窗:", "Translator window:", "翻訳ウィンドウ:", "번역 창:", "Fenêtre trad. :", "Übersetzer:", "Ventana trad.:", "Cửa sổ dịch:")
+X(H_RECORD,
+  "屏幕录制:", "螢幕錄影:", "Screen record:", "画面録画:", "화면 녹화:", "Enreg. écran :", "Bildschirmaufnahme:", "Grabar pantalla:", "Quay màn hình:")
 X(H_HINT,
   "单击输入框后按下新的快捷键，Backspace 清除。", "點一下輸入框後按下新的快速鍵，Backspace 清除。",
   "Click a field, then press the new keys. Backspace clears it.",
@@ -929,6 +948,9 @@ X(SC_OCR, "识别文字", "辨識文字", "Recognize text", "文字を読み取�
 X(SC_LONG, "长截图", "長截圖", "Scrolling capture", "スクロールキャプチャ", "스크롤 캡처", "Capture défilante", "Scrollaufnahme",
   "Captura con desplazamiento",
   "Chụp cuộn trang dài")
+X(SC_RECORD, "录屏", "錄影", "Screen record", "画面録画", "화면 녹화", "Enregistrer l'écran", "Bildschirm aufnehmen",
+  "Grabar pantalla",
+  "Quay màn hình")
 X(SC_CANCEL, "退出", "取消", "Cancel", "キャンセル", "취소", "Quitter", "Abbrechen", "Cancelar",
   "Hủy bỏ")
 X(SC_UNDO, "撤销", "復原", "Undo", "元に戻す", "실행 취소", "Annuler", "Rückgängig", "Deshacer",
@@ -1188,6 +1210,10 @@ X(TIP_COPYIMG,
   "复制图片  Ctrl+C", "複製圖片  Ctrl+C", "Copy image  Ctrl+C", "画像をコピー  Ctrl+C",
   "이미지 복사  Ctrl+C", "Copier l'image  Ctrl+C", "Bild kopieren  Ctrl+C", "Copiar imagen  Ctrl+C",
   "Sao chép ảnh  Ctrl+C")
+X(TIP_RECORD,
+  "录屏  Ctrl+R", "錄影  Ctrl+R", "Screen record  Ctrl+R", "画面録画  Ctrl+R",
+  "화면 녹화  Ctrl+R", "Enregistrer  Ctrl+R", "Aufnehmen  Ctrl+R", "Grabar  Ctrl+R",
+  "Quay màn hình  Ctrl+R")
 /* the three sizes */
 X(TIP_SIZE0, "细  (滚轮调节)", "細  (滾輪調整)", "Thin  (wheel to change)", "細い  (ホイールで調整)",
   "가늘게  (휠로 조절)", "Fin  (molette pour changer)", "Dünn  (Mausrad zum Ändern)", "Fino  (rueda para cambiar)",
@@ -1463,5 +1489,137 @@ X(TR_POS_PRON,
   "代词", "代詞", "pronoun", "代名詞", "대명사", "pronom", "Pronomen", "pronombre", "Đại từ")
 X(TR_POS_INTERJ,
   "感叹词", "感嘆詞", "interjection", "間投詞", "감탄사", "interjection", "Interjektion", "interjección", "Thán từ")
+
+/* ---- Screen recorder & video editor (record.c, rec_edit.c) ---- */
+X(REC_TITLE,
+  "sniplite 录屏", "sniplite 錄影", "sniplite Recorder", "sniplite 録画", "sniplite 녹화",
+  "Enregistreur sniplite", "sniplite-Aufnahme", "Grabador sniplite", "Quay màn hình sniplite")
+X(REC_FPS_SHORT,
+  "帧率:", "幀率:", "FPS:", "FPS:", "FPS:", "IPS :", "FPS:", "FPS:", "FPS:")
+X(REC_OPEN_LAUNCHER,
+  "打开录屏面板…", "開啟錄影面板…", "Open recorder…", "録画パネルを開く…", "녹화 창 열기…",
+  "Ouvrir l'enregistreur…", "Aufnahme öffnen…", "Abrir grabador…", "Mở bảng quay…")
+X(REC_EDITOR_TITLE,
+  "sniplite 录屏编辑器", "sniplite 錄影編輯器", "sniplite Video Editor",
+  "sniplite 録画エディター", "sniplite 녹화 편집기", "Éditeur vidéo sniplite", "sniplite-Videoeditor",
+  "Editor de video sniplite", "Trình chỉnh sửa video sniplite")
+X(REC_SRC_LABEL,
+  "录制区域", "錄製區域", "Source", "録画対象", "녹화 대상", "Source", "Quelle", "Origen", "Nguồn quay")
+X(REC_SRC_AREA,
+  "框选屏幕区域", "框選螢幕區域", "Select area", "範囲を選択", "영역 선택", "Sélectionner zone", "Bereich wählen", "Seleccionar área", "Chọn vùng trên màn hình")
+X(REC_SRC_FULL,
+  "整个屏幕", "整個螢幕", "Full screen", "全画面", "전체 화면", "Plein écran", "Vollbild", "Pantalla completa", "Toàn màn hình (chứa chuột)")
+X(REC_SRC_WIN,
+  "指定窗口:", "指定視窗:", "Window:", "ウィンドウ:", "창:", "Fenêtre :", "Fenster:", "Ventana:", "Cửa sổ cụ thể:")
+X(REC_FPS_LABEL,
+  "帧率", "幀率", "Frame rate", "フレームレート", "프레임 속도", "Images/s", "Bildrate", "FPS", "Tốc độ khung hình")
+X(REC_SYS_AUDIO,
+  "录制系统声音", "錄製系統聲音", "Record system audio", "システム音声を録音", "시스템 오디오 녹음",
+  "Audio système", "Systemaudio", "Audio del sistema", "Ghi âm thanh hệ thống")
+X(REC_MIC,
+  "录制麦克风", "錄製麥克風", "Record microphone", "マイクを録音", "마이크 녹음",
+  "Microphone", "Mikrofon", "Micrófono", "Ghi micro")
+X(REC_AUTO_ZOOM,
+  "点击时自动缩放", "點擊時自動縮放", "Auto-zoom on click", "クリック時に自動ズーム", "클릭 시 자동 줌",
+  "Zoom auto au clic", "Auto-Zoom bei Klick", "Zoom auto al clic", "Tự động zoom khi bấm chuột")
+X(REC_KEYS_OPT,
+  "显示快捷键字幕", "顯示快速鍵字幕", "Show shortcut captions", "ショートカットを表示", "단축키 자막 표시",
+  "Afficher les raccourcis", "Tastenkürzel anzeigen", "Mostrar atajos", "Hiển thị phím tắt khi bấm")
+X(REC_START_BTN,
+  "开始录制", "開始錄製", "Start recording", "録画開始", "녹화 시작", "Démarrer", "Aufnahme starten", "Grabar", "Bắt đầu quay")
+X(REC_STOP_BTN,
+  "停止", "停止", "Stop", "停止", "중지", "Arrêter", "Stopp", "Detener", "Dừng")
+X(REC_PAUSE_BTN,
+  "暂停", "暫停", "Pause", "一時停止", "일시정지", "Pause", "Pause", "Pausar", "Tạm dừng")
+X(REC_RESUME_BTN,
+  "继续", "繼續", "Resume", "再開", "재개", "Reprendre", "Fortsetzen", "Reanudar", "Tiếp tục")
+X(REC_DISCARD_BTN,
+  "放弃", "放棄", "Discard", "破棄", "삭제", "Annuler", "Verwerfen", "Descartar", "Hủy")
+X(REC_BUSY,
+  "正在录制中\n", "正在錄製中\n", "Already recording\n", "録画中です\n", "이미 녹화 중입니다\n",
+  "Enregistrement en cours\n", "Aufnahme läuft bereits\n", "Grabación en curso\n", "Đang có phiên quay màn hình chạy\n")
+X(REC_STARTED,
+  "已开始录屏\n", "已開始錄影\n", "Recording started\n", "録画を開始しました\n", "녹화를 시작했습니다\n",
+  "Enregistrement démarré\n", "Aufnahme gestartet\n", "Grabación iniciada\n", "Đã bắt đầu quay màn hình\n")
+X(REC_STOPPED,
+  "已停止录屏\n", "已停止錄影\n", "Recording stopped\n", "録画を停止しました\n", "녹화를 중지했습니다\n",
+  "Enregistrement arrêté\n", "Aufnahme gestoppt\n", "Grabación detenida\n", "Đã dừng quay màn hình\n")
+X(REC_NOT_ACTIVE,
+  "当前没有正在进行的录屏\n", "目前沒有正在進行的錄影\n", "No recording in progress\n", "録画は行われていません\n", "진행 중인 녹화가 없습니다\n",
+  "Aucun enregistrement en cours\n", "Keine Aufnahme aktiv\n", "No hay grabación en curso\n", "Không có phiên quay màn hình nào đang chạy\n")
+X(REC_NO_MF,
+  "无法初始化 Windows Media Foundation 编码器\n", "無法初始化 Windows Media Foundation 編碼器\n",
+  "Cannot initialize Windows Media Foundation encoder\n", "Media Foundation エンコーダーを初期化できません\n",
+  "Windows Media Foundation 인코더를 초기화할 수 없습니다\n", "Impossible d'initialiser Media Foundation\n",
+  "Media Foundation-Encoder konnte nicht initialisiert werden\n", "No se pudo iniciar Media Foundation\n",
+  "Không thể khởi tạo bộ mã hóa Media Foundation MP4\n")
+X(REC_ED_ZOOM_GRP,
+  "自动缩放与光标", "自動縮放與游標", "Zoom & Cursor", "ズームとカーソル", "줌 및 커서",
+  "Zoom & Curseur", "Zoom & Mauszeiger", "Zoom y cursor", "Zoom tự động & Con trỏ")
+X(REC_ED_DEPTH,
+  "缩放倍率", "縮放倍率", "Zoom depth", "ズーム倍率", "확대 배율", "Profondeur", "Zoom-Stärke", "Nivel de zoom", "Độ sâu zoom")
+X(REC_ED_BLUR,
+  "动态模糊 (Motion Blur)", "動態模糊 (Motion Blur)", "Motion blur", "モーションブラー", "모션 블러",
+  "Flou de mouvement", "Bewegungsunschärfe", "Desenfoque mov.", "Làm mờ chuyển động (Motion Blur)")
+X(REC_ED_RIPPLE,
+  "点击波纹", "點擊波紋", "Click ripple", "クリック波紋", "클릭 물결", "Onde au clic", "Klick-Welle", "Onda al clic", "Hiệu ứng gợn sóng khi click")
+X(REC_ED_REBUILD,
+  "重新生成缩放", "重新產生縮放", "Rebuild auto-zoom", "自動ズーム再生成", "자동 줌 다시 생성",
+  "Recalculer les zooms", "Auto-Zoom neu berechnen", "Recalcular zoom", "Tạo lại vùng Auto-Zoom")
+X(REC_ED_MOCKUP_GRP,
+  "背景与边框样式", "背景與邊框樣式", "Background & Frame", "背景とフレーム", "배경 및 프레임",
+  "Arrière-plan & Cadre", "Hintergrund & Rahmen", "Fondo y marco", "Nền & Khung Mockup")
+X(REC_ED_BG,
+  "背景:", "背景:", "Background:", "背景:", "배경:", "Fond :", "Hintergrund:", "Fondo:", "Kiểu nền:")
+X(REC_ED_ASPECT,
+  "比例:", "比例:", "Aspect:", "比率:", "비율:", "Format :", "Format:", "Relación:", "Tỉ lệ:")
+X(REC_ED_PAD,
+  "边距:", "邊距:", "Padding:", "余白:", "여백:", "Marge :", "Abstand:", "Relleno:", "Đệm viền:")
+X(REC_ED_CORNER,
+  "圆角:", "圓角:", "Corners:", "角丸:", "모서리:", "Coins :", "Ecken:", "Esquinas:", "Bo góc:")
+X(REC_ED_SHADOW,
+  "柔和阴影", "柔和陰影", "Drop shadow", "ドロップシャドウ", "그림자", "Ombre portée", "Schlagschatten", "Sombra", "Đổ bóng mềm")
+X(REC_ED_CLIPS_GRP,
+  "时间轴与剪辑", "時間軸與剪輯", "Timeline & Trim", "タイムラインとトリム", "타임라인 및 자르기",
+  "Montage & Coupe", "Zeitleiste & Schnitt", "Línea de tiempo", "Dòng thời gian & Cắt ghép")
+X(REC_ED_ADD_ZOOM,
+  "+ 在此处缩放", "+ 在此處縮放", "+ Zoom here", "+ ここにズーム", "+ 여기에 줌 추가", "+ Zoom ici", "+ Zoom hier", "+ Zoom aquí", "+ Thêm Zoom tại đây")
+X(REC_ED_DEL_ZOOM,
+  "删除选中缩放", "刪除選中縮放", "Delete zoom", "ズーム削除", "줌 삭제", "Suppr. zoom", "Zoom löschen", "Borrar zoom", "Xóa Zoom đang chọn")
+X(REC_ED_TRIM_IN,
+  "设为起点 [", "設為起點 [", "Set start [", "開始位置 [", "시작 설정 [", "Début [", "Start [", "Inicio [", "Đặt đầu Trim [")
+X(REC_ED_TRIM_OUT,
+  "设为终点 ]", "設為終點 ]", "Set end ]", "終了位置 ]", "끝 설정 ]", "Fin ]", "Ende ]", "Fin ]", "Đặt cuối Trim ]")
+X(REC_ED_TRIM_RESET,
+  "重置裁剪", "重置裁剪", "Reset trim", "トリム解除", "자르기 초기화", "Réinit. coupe", "Zurücksetzen", "Restablecer", "Bỏ Trim")
+X(REC_ED_RAW_CMP,
+  "原画对比", "原畫對比", "Compare raw", "元映像と比較", "원본 비교", "Voir brut", "Original", "Ver original", "Xem bản gốc")
+X(REC_ED_EXPORT_RES,
+  "导出画质:", "匯出畫質:", "Quality:", "画質:", "화질:", "Qualité :", "Qualität:", "Calidad:", "Chất lượng:")
+X(REC_ED_EXPORT_BTN,
+  "导出 MP4...", "匯出 MP4...", "Export MP4...", "MP4 書き出し...", "MP4 내보내기...", "Exporter MP4...", "MP4 exportieren...", "Exportar MP4...", "Xuất MP4...")
+X(REC_ED_EXPORTING,
+  "正在导出 %d%%...", "正在匯出 %d%%...", "Exporting %d%%...", "書き出し中 %d%%...", "내보내는 중 %d%%...",
+  "Exportation %d%%...", "Exportiere %d%%...", "Exportando %d%%...", "Đang xuất %d%%...")
+X(REC_ED_DONE,
+  "已导出: %s", "已匯出: %s", "Exported: %s", "書き出し完了: %s", "내보내기 완료: %s",
+  "Exporté : %s", "Exportiert: %s", "Exportado: %s", "Đã xuất MP4: %s")
+X(REC_ED_OPEN_FOLDER,
+  "打开文件夹", "開啟資料夾", "Open folder", "フォルダーを開く", "폴더 열기", "Ouvrir dossier", "Ordner öffnen", "Abrir carpeta", "Mở thư mục")
+X(REC_ED_PLAY_MP4,
+  "播放视频", "播放影片", "Play video", "動画を再生", "동영상 재생", "Lire vidéo", "Abspielen", "Reproducir", "Mở video")
+X(REC_ED_CANCEL,
+  "取消导出", "取消匯出", "Cancel", "キャンセル", "취소", "Annuler", "Abbrechen", "Cancelar", "Hủy xuất")
+X(REC_ED_SAVE_RAW,
+  "保存原片...", "儲存原片...", "Save raw MP4...", "元映像を保存...", "원본 저장...", "Sauver brut...", "Original speichern...", "Guardar original...", "Lưu bản gốc...")
+X(REC_ED_CLOSE_ASK,
+  "尚未导出视频，确定关闭编辑器并删除临时录制文件吗？", "尚未匯出影片，確定關閉編輯器並刪除暫存錄製檔案嗎？",
+  "Video not exported yet. Close editor and discard temporary recording?",
+  "まだ動画を書き出していません。エディターを閉じて一時ファイルを破棄しますか？",
+  "아직 동영상을 내보내지 않았습니다. 편집기를 닫고 임시 녹화를 삭제할까요?",
+  "Vidéo non exportée. Fermer l'éditeur et supprimer l'enregistrement temporaire ?",
+  "Video noch nicht exportiert. Editor schließen und temporäre Aufnahme verwerfen?",
+  "El video no se ha exportado. ¿Cerrar y descartar la grabación temporal?",
+  "Video chưa được xuất ra MP4. Bạn có chắc muốn đóng trình chỉnh sửa và xóa bản quay tạm không?")
 
 #endif

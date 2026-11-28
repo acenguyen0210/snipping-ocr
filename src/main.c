@@ -9,6 +9,7 @@
 #include "ocr.h"
 #include "overlay.h"
 #include "pin.h"
+#include "record.h"
 #include "settings.h"
 #include "shot.h"
 #include "translate.h"
@@ -296,7 +297,8 @@ static const WCHAR *kHkOpts[HK_COUNT + 1] = {NULL,
                                              L"--ocr-hotkey",
                                              L"--ocr-copy-hotkey",
                                              L"--translate-hotkey",
-                                             L"--translate-win-hotkey"};
+                                             L"--translate-win-hotkey",
+                                             L"--record-hotkey"};
 
 static bool start_opts_parse(int argc, WCHAR **argv, StartOpts *so, Str *err)
 {
@@ -367,9 +369,10 @@ static void status_text(Str *out)
 static void status_json(Str *out)
 {
     static const WCHAR *keys[HK_COUNT] = {NULL, L"capture", L"quick", L"pin", L"toggle_pins", L"ocr", L"ocr_copy",
-                                          L"translate", L"translate_win"};
-    str_addf(out, L"{\"running\":true,\"version\":\"%s\",\"pid\":%lu,\"backend\":\"%s\",\"capturing\":%s,\"pins\":%d,",
-             SNIPLITE_VERSION, GetCurrentProcessId(), shot_backend(), ov_active() ? L"true" : L"false", pin_count());
+                                          L"translate", L"translate_win", L"record"};
+    str_addf(out, L"{\"running\":true,\"version\":\"%s\",\"pid\":%lu,\"backend\":\"%s\",\"capturing\":%s,\"recording\":%s,\"pins\":%d,",
+             SNIPLITE_VERSION, GetCurrentProcessId(), shot_backend(), ov_active() ? L"true" : L"false",
+             record_is_active() ? L"true" : L"false", pin_count());
     str_add(out, L"\"hotkeys\":{");
     for (int id = 1; id < HK_COUNT; id++)
         str_addf(out, L"%s\"%s\":{\"key\":\"%s\",\"ok\":%s}", id > 1 ? L"," : L"", keys[id], D.hk[id].text,
@@ -402,6 +405,8 @@ static void tray_tip(WCHAR *tip, int cap)
         wsprintfW(t + lstrlenW(t), T(TRAY_PIN), D.hk[HK_PIN].text);
     if (D.hk[HK_TRANS_POPUP].vk)
         wsprintfW(t + lstrlenW(t), T(TRAY_TRANSLATE), D.hk[HK_TRANS_POPUP].text);
+    if (D.hk[HK_RECORD].vk)
+        wsprintfW(t + lstrlenW(t), T(TRAY_RECORD), D.hk[HK_RECORD].text);
     lstrcpynW(tip, t, cap);
 }
 
@@ -514,6 +519,7 @@ static void apply_config(const Config *c, bool force_keys)
     theme_apply();
     watch_apply();
     trans_apply(c);
+    record_apply(c);
 }
 
 /* A newer release was found by `--update-check`: say so once, in a balloon. */
@@ -800,6 +806,71 @@ static int cmd_pin(int argc, WCHAR **argv, const WCHAR *cwd, bool json, Str *out
     return EXIT_OK;
 }
 
+static int cmd_record(int argc, WCHAR **argv, bool json, Str *out)
+{
+    static const WCHAR *flags[] = {L"--json", L"--full", L"--stop", L"--pick", NULL};
+    static const WCHAR *opts[] = {L"--rect", L"--fps", L"--flags", NULL};
+    if (!args_valid(argc, argv, flags, opts, 0, out))
+        return EXIT_USAGE;
+    if (opt_has(argc, argv, L"--stop")) {
+        bool ok = record_stop();
+        str_add(out, json ? (ok ? L"{\"ok\":true}\n" : L"{\"ok\":false}\n") : (ok ? T(REC_STOPPED) : T(REC_NOT_ACTIVE)));
+        return ok ? EXIT_OK : EXIT_FAIL;
+    }
+    if (opt_has(argc, argv, L"--pick")) {
+        if (record_is_active()) {
+            str_add(out, json ? L"{\"ok\":false}\n" : T(REC_BUSY));
+            return EXIT_FAIL;
+        }
+        record_begin_pick();
+        return EXIT_OK;
+    }
+    const WCHAR *rect = opt_val(argc, argv, L"--rect");
+    bool full = opt_has(argc, argv, L"--full");
+    if (!rect && !full) {
+        if (record_is_active()) {
+            record_stop();
+            str_add(out, json ? L"{\"ok\":true,\"stopped\":true}\n" : T(REC_STOPPED));
+        } else {
+            record_open_launcher();
+            if (json)
+                str_add(out, L"{\"ok\":true}\n");
+        }
+        return EXIT_OK;
+    }
+    if (record_is_active()) {
+        str_add(out, json ? L"{\"ok\":false}\n" : T(REC_BUSY));
+        return EXIT_FAIL;
+    }
+    RECT sr;
+    if (rect) {
+        int v[4];
+        if (full || !parse_ints(rect, v, 4) || v[2] <= 0 || v[3] <= 0) {
+            str_add(out, T(ERR_RECT));
+            return EXIT_USAGE;
+        }
+        SetRect(&sr, v[0], v[1], v[0] + v[2], v[1] + v[3]);
+    } else {
+        POINT pt;
+        GetCursorPos(&pt);
+        MONITORINFO mi = {sizeof mi};
+        GetMonitorInfoW(MonitorFromPoint(pt, MONITOR_DEFAULTTONEAREST), &mi);
+        sr = mi.rcMonitor;
+    }
+    int fps = D.cfg.rec_fps;
+    const WCHAR *sfps = opt_val(argc, argv, L"--fps");
+    if (sfps)
+        parse_ints(sfps, &fps, 1);
+    int fl = (D.cfg.rec_sys_audio ? 1 : 0) | (D.cfg.rec_mic ? 2 : 0) | (D.cfg.rec_auto_zoom ? 4 : 0) |
+             (D.cfg.rec_keys ? 8 : 0);
+    const WCHAR *sfl = opt_val(argc, argv, L"--flags");
+    if (sfl)
+        parse_ints(sfl, &fl, 1);
+    bool ok = record_begin_rect(sr, fps, (fl & 1) != 0, (fl & 2) != 0, (fl & 4) != 0, (fl & 8) != 0);
+    str_add(out, json ? (ok ? L"{\"ok\":true}\n" : L"{\"ok\":false}\n") : (ok ? T(REC_STARTED) : T(REC_NO_MF)));
+    return ok ? EXIT_OK : EXIT_FAIL;
+}
+
 static int cmd_run(int argc, WCHAR **argv, const WCHAR *cwd, Str *out)
 {
     WCHAR *tmp[66];
@@ -819,6 +890,12 @@ static int cmd_run(int argc, WCHAR **argv, const WCHAR *cwd, Str *out)
         return cmd_capture(argc, argv, cwd, json, out);
     if (arg_eq(c, L"pin"))
         return cmd_pin(argc, argv, cwd, json, out);
+    if (arg_eq(c, L"record"))
+        return cmd_record(argc, argv, json, out);
+    if (arg_eq(c, L"_recpick")) {
+        record_begin_pick();
+        return EXIT_OK;
+    }
     if (arg_eq(c, L"ocr")) { /* a capture for its text: shown beside the selection, or with --copy copied at once */
         ocr_capture(opt_has(argc, argv, L"--copy"));
         return EXIT_OK;
@@ -892,10 +969,10 @@ static int cmd_run(int argc, WCHAR **argv, const WCHAR *cwd, Str *out)
         long_cancel();
         return EXIT_OK;
     }
-    /* sniplite was started while it runs (_again), or `settings`; `settings translate`, `settings update`,
-     * `settings ocr`, `settings about`: on that tab */
+    /* sniplite was started while it runs (_again), or `settings`; `settings record`, `settings translate`,
+     * `settings update`, `settings ocr`, `settings about`: on that tab */
     if (arg_eq(c, L"_again") || arg_eq(c, L"settings")) {
-        static const WCHAR *pages[] = {L"translate", L"update", L"ocr", L"about"};
+        static const WCHAR *pages[] = {L"record", L"translate", L"update", L"ocr", L"about"};
         const WCHAR *page = NULL;
         for (int i = 0; argc > 1 && i < COUNTOF(pages); i++)
             if (arg_eq(argv[1], pages[i]))
@@ -1257,6 +1334,7 @@ void ov_leave(void)
 
 enum {
     TM_CAPTURE = 1,
+    TM_RECORD,
     TM_PIN,
     TM_TRANSLATE,
     TM_MOUSE_MODE,
@@ -1284,6 +1362,7 @@ static void tray_menu(POINT at)
     HMENU m = CreatePopupMenu();
     bool pins = pin_count() > 0;
     menu_item(m, TM_CAPTURE, T(M_CAPTURE), HK_CAPTURE, true);
+    menu_item(m, TM_RECORD, T(M_RECORD), HK_RECORD, true);
     menu_item(m, TM_PIN, T(M_PIN), HK_PIN, true);
     menu_item(m, TM_TRANSLATE, T(M_TRANSLATE), HK_TRANS_WIN, true);
     AppendMenuW(m, MF_STRING | (D.cfg.trans_mouse_mode ? MF_CHECKED : 0), TM_MOUSE_MODE, T(M_MOUSE_MODE));
@@ -1307,6 +1386,9 @@ static void tray_menu(POINT at)
     switch (cmd) {
     case TM_CAPTURE: /* let the menu's fade-out finish so it is not in the screenshot */
         SetTimer(D.hwnd, TIMER_MENU_CAPTURE, 200, NULL);
+        break;
+    case TM_RECORD:
+        record_toggle_or_launch();
         break;
     case TM_PIN:
         pin_clipboard();
@@ -1416,6 +1498,8 @@ static LRESULT CALLBACK daemon_proc(HWND h, UINT m, WPARAM wp, LPARAM lp)
             trans_trigger(TR_MODE_POPUP);
         } else if (wp == HK_TRANS_WIN) {
             trans_trigger(TR_MODE_WINDOW);
+        } else if (wp == HK_RECORD) {
+            record_toggle_or_launch();
         }
         return 0;
     case WM_APP_TRANS_TRIGGER:
@@ -1426,6 +1510,10 @@ static LRESULT CALLBACK daemon_proc(HWND h, UINT m, WPARAM wp, LPARAM lp)
         return 0;
     case WM_APP_OCR_THEN:
         ocr_then((int)wp);
+        return 0;
+    case WM_APP_REC_THEN:
+        if (ov_active())
+            finish(ACT_RECORD);
         return 0;
     case WM_COPYDATA:
         return ipc_handle(h, (HWND)wp, (const COPYDATASTRUCT *)lp);
@@ -1441,6 +1529,7 @@ static LRESULT CALLBACK daemon_proc(HWND h, UINT m, WPARAM wp, LPARAM lp)
         ov_cancel();
         pin_close_all();
         trans_shutdown();
+        record_shutdown();
         ipc_close(ipc_find_dialog(SHORTCUTS_MARK)); /* its windows go with it */
         ipc_close(ipc_find_dialog(SETTINGS_MARK));
         tray_remove();
@@ -1523,6 +1612,7 @@ static int daemon_main(HINSTANCE inst, int argc, WCHAR **argv, bool from_cli)
     if (!ov_init(inst, D.hwnd) || !pin_init(inst, D.hwnd))
         return EXIT_FAIL;
     trans_init(inst, D.hwnd);
+    record_init(inst, D.hwnd);
 
     /* Settings: defaults, then sniplite.ini, then command-line start options
      * (lenient here: invalid ones are reported by the CLI's own start call). */
@@ -1594,6 +1684,9 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE prev, PWSTR cmdline, int show)
         return ocr_helper(argc, argv);
     if (argc > 1 && (arg_eq(argv[1], L"--translate") || arg_eq(argv[1], L"--translate-cli")))
         return trans_helper(argc, argv);
+    if (argc > 1 && (arg_eq(argv[1], L"--record-launcher") || arg_eq(argv[1], L"--record") ||
+                     arg_eq(argv[1], L"--record-editor")))
+        return record_helper(argc, argv);
     if (argc > 2 && arg_eq(argv[1], L"--quick-save"))
         return quick_save(argv[2]);
     if (argc > 1 && arg_eq(argv[1], L"--uninstall"))

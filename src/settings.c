@@ -43,7 +43,7 @@ typedef HRESULT(WINAPI *PFN_DrawThemeParentBackground)(HWND, HDC, const RECT *);
 #define WM_APP_OCR_DONE (WM_APP + 26)     /* wParam = OCR_GET_... */
 #define WM_APP_SAVE_FAILED (WM_APP + 27)  /* sniplite.ini could not be written */
 
-enum { PG_GENERAL, PG_CAPTURE, PG_HOTKEYS, PG_TRANSLATE, PG_UPDATE, PG_OCR, PG_ABOUT, PG_COUNT };
+enum { PG_GENERAL, PG_CAPTURE, PG_RECORD, PG_HOTKEYS, PG_TRANSLATE, PG_UPDATE, PG_OCR, PG_ABOUT, PG_COUNT };
 enum { RI_NONE, RI_CLEAR, RI_OK, RI_FAIL, RI_HELP }; /* round icons */
 
 static struct {
@@ -771,6 +771,7 @@ static const Shortcut kShortcuts[] = {
     {0, S_SC_OCR, L"Ctrl+O", 0, 0},
     {0, S_PM_OCR, L"Ctrl+Shift+C", 0, 0},
     {0, S_SC_LONG, L"Ctrl+L", 0, 0},
+    {0, S_SC_RECORD, L"Ctrl+R", 0, HK_RECORD},
     {0, S_SC_UNDO, L"Ctrl+Z", 0, 0},
     {0, S_SC_CANCEL, L"Esc", 0, 0},
     {1, S_SC_PIN_CLIP, NULL, 0, HK_PIN},
@@ -1163,6 +1164,64 @@ static void show_trans_combos(void)
     SendMessageW(c_alt, CB_SETCURSEL, (WPARAM)s_alt, 0);
 }
 
+static void show_rec_controls(void)
+{
+    HWND p = S.page[PG_RECORD];
+    HWND cfps = GetDlgItem(p, IDC_REC_FPS), cdep = GetDlgItem(p, IDC_REC_DEPTH),
+         cbg = GetDlgItem(p, IDC_REC_BG), casp = GetDlgItem(p, IDC_REC_ASPECT),
+         cpad = GetDlgItem(p, IDC_REC_PAD), ccor = GetDlgItem(p, IDC_REC_CORNER);
+
+    SendMessageW(cfps, CB_RESETCONTENT, 0, 0);
+    SendMessageW(cfps, CB_ADDSTRING, 0, (LPARAM)L"30 fps");
+    SendMessageW(cfps, CB_ADDSTRING, 0, (LPARAM)L"60 fps");
+    SendMessageW(cfps, CB_SETCURSEL, S.cfg.rec_fps >= 50 ? 1 : 0, 0);
+
+    SendMessageW(cdep, CB_RESETCONTENT, 0, 0);
+    SendMessageW(cdep, CB_ADDSTRING, 0, (LPARAM)L"1.5x");
+    SendMessageW(cdep, CB_ADDSTRING, 0, (LPARAM)L"2.0x");
+    SendMessageW(cdep, CB_ADDSTRING, 0, (LPARAM)L"2.5x");
+    SendMessageW(cdep, CB_ADDSTRING, 0, (LPARAM)L"3.0x");
+    int di = S.cfg.rec_zoom_depth < 18 ? 0 : S.cfg.rec_zoom_depth < 23 ? 1 : S.cfg.rec_zoom_depth < 28 ? 2 : 3;
+    SendMessageW(cdep, CB_SETCURSEL, (WPARAM)di, 0);
+
+    static const WCHAR *kBgNames[7] = {L"Raw (None)", L"Ocean Blue", L"Sunset", L"Midnight", L"Warm Sand", L"Mint", L"Dark Slate"};
+    SendMessageW(cbg, CB_RESETCONTENT, 0, 0);
+    for (int i = 0; i < 7; i++)
+        SendMessageW(cbg, CB_ADDSTRING, 0, (LPARAM)kBgNames[i]);
+    SendMessageW(cbg, CB_SETCURSEL, (WPARAM)CLAMPI(S.cfg.rec_bg, 0, 6), 0);
+
+    SendMessageW(casp, CB_RESETCONTENT, 0, 0);
+    SendMessageW(casp, CB_ADDSTRING, 0, (LPARAM)L"Native");
+    SendMessageW(casp, CB_ADDSTRING, 0, (LPARAM)L"16:9");
+    SendMessageW(casp, CB_ADDSTRING, 0, (LPARAM)L"9:16");
+    SendMessageW(casp, CB_ADDSTRING, 0, (LPARAM)L"1:1");
+    SendMessageW(casp, CB_SETCURSEL, (WPARAM)CLAMPI(S.cfg.rec_aspect, 0, 3), 0);
+
+    SendMessageW(cpad, CB_RESETCONTENT, 0, 0);
+    SendMessageW(cpad, CB_ADDSTRING, 0, (LPARAM)L"0%");
+    SendMessageW(cpad, CB_ADDSTRING, 0, (LPARAM)L"6%");
+    SendMessageW(cpad, CB_ADDSTRING, 0, (LPARAM)L"10%");
+    SendMessageW(cpad, CB_ADDSTRING, 0, (LPARAM)L"14%");
+    int pi = S.cfg.rec_padding == 0 ? 0 : S.cfg.rec_padding <= 7 ? 1 : S.cfg.rec_padding <= 11 ? 2 : 3;
+    SendMessageW(cpad, CB_SETCURSEL, (WPARAM)pi, 0);
+
+    SendMessageW(ccor, CB_RESETCONTENT, 0, 0);
+    SendMessageW(ccor, CB_ADDSTRING, 0, (LPARAM)L"0 px");
+    SendMessageW(ccor, CB_ADDSTRING, 0, (LPARAM)L"8 px");
+    SendMessageW(ccor, CB_ADDSTRING, 0, (LPARAM)L"14 px");
+    SendMessageW(ccor, CB_ADDSTRING, 0, (LPARAM)L"22 px");
+    int ci = S.cfg.rec_corner == 0 ? 0 : S.cfg.rec_corner <= 10 ? 1 : S.cfg.rec_corner <= 16 ? 2 : 3;
+    SendMessageW(ccor, CB_SETCURSEL, (WPARAM)ci, 0);
+
+    CheckDlgButton(p, IDC_REC_SYS, S.cfg.rec_sys_audio ? BST_CHECKED : BST_UNCHECKED);
+    CheckDlgButton(p, IDC_REC_MIC, S.cfg.rec_mic ? BST_CHECKED : BST_UNCHECKED);
+    CheckDlgButton(p, IDC_REC_ZOOM, S.cfg.rec_auto_zoom ? BST_CHECKED : BST_UNCHECKED);
+    CheckDlgButton(p, IDC_REC_BLUR, S.cfg.rec_blur ? BST_CHECKED : BST_UNCHECKED);
+    CheckDlgButton(p, IDC_REC_RIPPLE, S.cfg.rec_ripple ? BST_CHECKED : BST_UNCHECKED);
+    CheckDlgButton(p, IDC_REC_KEYS, S.cfg.rec_keys ? BST_CHECKED : BST_UNCHECKED);
+    CheckDlgButton(p, IDC_REC_SHADOW, S.cfg.rec_shadow ? BST_CHECKED : BST_UNCHECKED);
+}
+
 static void page_command(HWND page, int id, int code, HWND ctl)
 {
     WCHAR path[MAX_PATH], arg[MAX_PATH + 16];
@@ -1190,7 +1249,8 @@ static void page_command(HWND page, int id, int code, HWND ctl)
         return;
     }
     int *choice = id == IDC_THEME ? &S.cfg.theme : id == IDC_DETECT ? &S.cfg.detect : id == IDC_NAME ? &S.cfg.name
-                  : id == IDC_TR_SVC ? &S.cfg.trans_service : NULL;
+                  : id == IDC_TR_SVC ? &S.cfg.trans_service : id == IDC_REC_BG ? &S.cfg.rec_bg
+                  : id == IDC_REC_ASPECT ? &S.cfg.rec_aspect : NULL;
     if (choice) { /* a list of a setting's values, in their order */
         int i = (int)SendMessageW(ctl, CB_GETCURSEL, 0, 0);
         if (code == CBN_SELCHANGE && i >= 0) {
@@ -1199,7 +1259,20 @@ static void page_command(HWND page, int id, int code, HWND ctl)
         }
         return;
     }
-    if (id >= IDC_HK_FIELD1 && id <= IDC_HK_FIELD8) {
+    if (id == IDC_REC_FPS || id == IDC_REC_DEPTH || id == IDC_REC_PAD || id == IDC_REC_CORNER) {
+        if (code == CBN_SELCHANGE) {
+            int i = (int)SendMessageW(ctl, CB_GETCURSEL, 0, 0);
+            if (i >= 0) {
+                if (id == IDC_REC_FPS) S.cfg.rec_fps = i == 1 ? 60 : 30;
+                else if (id == IDC_REC_DEPTH) S.cfg.rec_zoom_depth = i == 0 ? 15 : i == 1 ? 20 : i == 2 ? 25 : 30;
+                else if (id == IDC_REC_PAD) S.cfg.rec_padding = i == 0 ? 0 : i == 1 ? 6 : i == 2 ? 10 : 14;
+                else S.cfg.rec_corner = i == 0 ? 0 : i == 1 ? 8 : i == 2 ? 14 : 22;
+                apply();
+            }
+        }
+        return;
+    }
+    if (id >= IDC_HK_FIELD1 && id <= IDC_HK_FIELD9) {
         int hk = id - IDC_HK_FIELD1 + 1;
         if (code == HKN_BEGIN) {
             daemon_cmd(L"_hotkeys", L"off"); /* let our own hotkeys reach the field */
@@ -1211,7 +1284,7 @@ static void page_command(HWND page, int id, int code, HWND ctl)
         }
         return;
     }
-    if (id >= IDC_HK_CLEAR1 && id <= IDC_HK_CLEAR8) {
+    if (id >= IDC_HK_CLEAR1 && id <= IDC_HK_CLEAR9) {
         int hk = id - IDC_HK_CLEAR1 + 1;
         S.cfg.mod[hk] = S.cfg.vk[hk] = 0;
         show_hotkeys();
@@ -1335,6 +1408,51 @@ static void page_command(HWND page, int id, int code, HWND ctl)
         S.cfg.trans_popup_pin = IsDlgButtonChecked(page, IDC_TR_PIN_POPUP) == BST_CHECKED;
         apply();
         break;
+    case IDC_REC_SYS:
+        S.cfg.rec_sys_audio = IsDlgButtonChecked(page, IDC_REC_SYS) == BST_CHECKED;
+        apply();
+        break;
+    case IDC_REC_MIC:
+        S.cfg.rec_mic = IsDlgButtonChecked(page, IDC_REC_MIC) == BST_CHECKED;
+        apply();
+        break;
+    case IDC_REC_ZOOM:
+        S.cfg.rec_auto_zoom = IsDlgButtonChecked(page, IDC_REC_ZOOM) == BST_CHECKED;
+        apply();
+        break;
+    case IDC_REC_BLUR:
+        S.cfg.rec_blur = IsDlgButtonChecked(page, IDC_REC_BLUR) == BST_CHECKED;
+        apply();
+        break;
+    case IDC_REC_RIPPLE:
+        S.cfg.rec_ripple = IsDlgButtonChecked(page, IDC_REC_RIPPLE) == BST_CHECKED;
+        apply();
+        break;
+    case IDC_REC_KEYS:
+        S.cfg.rec_keys = IsDlgButtonChecked(page, IDC_REC_KEYS) == BST_CHECKED;
+        apply();
+        break;
+    case IDC_REC_SHADOW:
+        S.cfg.rec_shadow = IsDlgButtonChecked(page, IDC_REC_SHADOW) == BST_CHECKED;
+        apply();
+        break;
+    case IDC_REC_OPEN: {
+        WCHAR exe[MAX_PATH];
+        if (GetModuleFileNameW(NULL, exe, MAX_PATH)) {
+            Str cmd = {0};
+            str_add_quoted(&cmd, exe);
+            str_add(&cmd, L" --record-launcher");
+            STARTUPINFOW si = {sizeof si};
+            PROCESS_INFORMATION pi;
+            AllowSetForegroundWindow(ASFW_ANY);
+            if (cmd.p && CreateProcessW(exe, cmd.p, NULL, NULL, FALSE, 0, NULL, NULL, &si, &pi)) {
+                CloseHandle(pi.hThread);
+                CloseHandle(pi.hProcess);
+            }
+            str_free(&cmd);
+        }
+        break;
+    }
     case IDC_DEFAULTS: {
         Config d;
         config_defaults(&d);
@@ -1366,6 +1484,21 @@ static void page_command(HWND page, int id, int code, HWND ctl)
             SendDlgItemMessageW(page, IDC_NAME, CB_SETCURSEL, (WPARAM)d.name, 0);
             S.cfg.also_save = d.also_save;
             CheckDlgButton(page, IDC_ALSO_SAVE, d.also_save ? BST_CHECKED : BST_UNCHECKED);
+        } else if (page == S.page[PG_RECORD]) {
+            S.cfg.rec_fps = d.rec_fps;
+            S.cfg.rec_sys_audio = d.rec_sys_audio;
+            S.cfg.rec_mic = d.rec_mic;
+            S.cfg.rec_auto_zoom = d.rec_auto_zoom;
+            S.cfg.rec_zoom_depth = d.rec_zoom_depth;
+            S.cfg.rec_ripple = d.rec_ripple;
+            S.cfg.rec_keys = d.rec_keys;
+            S.cfg.rec_blur = d.rec_blur;
+            S.cfg.rec_bg = d.rec_bg;
+            S.cfg.rec_aspect = d.rec_aspect;
+            S.cfg.rec_padding = d.rec_padding;
+            S.cfg.rec_corner = d.rec_corner;
+            S.cfg.rec_shadow = d.rec_shadow;
+            show_rec_controls();
         } else if (page == S.page[PG_HOTKEYS]) {
             memcpy(S.cfg.mod, d.mod, sizeof d.mod);
             memcpy(S.cfg.vk, d.vk, sizeof d.vk);
@@ -1414,9 +1547,9 @@ static INT_PTR CALLBACK page_proc(HWND h, UINT m, WPARAM wp, LPARAM lp)
             draw_donate_qr(di);
             return TRUE;
         }
-        if (id >= IDC_HK_CLEAR1 && id <= IDC_HK_CLEAR8)
+        if (id >= IDC_HK_CLEAR1 && id <= IDC_HK_CLEAR9)
             kind = RI_CLEAR;
-        else if (id >= IDC_HK_STATE1 && id <= IDC_HK_STATE8) {
+        else if (id >= IDC_HK_STATE1 && id <= IDC_HK_STATE9) {
             int hk = id - IDC_HK_STATE1 + 1;
             kind = !S.cfg.vk[hk] || S.state[hk] == 2 ? RI_NONE : S.state[hk] ? RI_OK : RI_FAIL;
         } else if (id == IDC_HELPBTN)
@@ -1482,6 +1615,20 @@ static const struct {
     {PG_CAPTURE, IDC_SAVE_PICK, S_C_CHANGE},
     {PG_CAPTURE, IDC_NAME_LABEL, S_C_NAME},
     {PG_CAPTURE, IDC_ALSO_SAVE, S_C_ALSO_SAVE},
+    {PG_RECORD, IDC_REC_FPS_LABEL, S_REC_FPS_SHORT},
+    {PG_RECORD, IDC_REC_DEPTH_LABEL, S_REC_ED_DEPTH},
+    {PG_RECORD, IDC_REC_SYS, S_REC_SYS_AUDIO},
+    {PG_RECORD, IDC_REC_MIC, S_REC_MIC},
+    {PG_RECORD, IDC_REC_ZOOM, S_REC_AUTO_ZOOM},
+    {PG_RECORD, IDC_REC_BLUR, S_REC_ED_BLUR},
+    {PG_RECORD, IDC_REC_RIPPLE, S_REC_ED_RIPPLE},
+    {PG_RECORD, IDC_REC_KEYS, S_REC_KEYS_OPT},
+    {PG_RECORD, IDC_REC_BG_LABEL, S_REC_ED_BG},
+    {PG_RECORD, IDC_REC_ASPECT_LABEL, S_REC_ED_ASPECT},
+    {PG_RECORD, IDC_REC_PAD_LABEL, S_REC_ED_PAD},
+    {PG_RECORD, IDC_REC_CORNER_LABEL, S_REC_ED_CORNER},
+    {PG_RECORD, IDC_REC_SHADOW, S_REC_ED_SHADOW},
+    {PG_RECORD, IDC_REC_OPEN, S_REC_OPEN_LAUNCHER},
     {PG_HOTKEYS, IDC_HK_LABEL1, S_H_CAPTURE}, /* the rows in the order of HK_* */
     {PG_HOTKEYS, IDC_HK_LABEL2, S_H_QUICK},
     {PG_HOTKEYS, IDC_HK_LABEL3, S_H_PIN},
@@ -1490,6 +1637,7 @@ static const struct {
     {PG_HOTKEYS, IDC_HK_LABEL6, S_H_OCRCOPY},
     {PG_HOTKEYS, IDC_HK_LABEL7, S_H_TRANS_POPUP},
     {PG_HOTKEYS, IDC_HK_LABEL8, S_H_TRANS_WIN},
+    {PG_HOTKEYS, IDC_HK_LABEL9, S_H_RECORD},
     {PG_HOTKEYS, IDC_HINT, S_H_HINT},
     {PG_HOTKEYS, IDC_HK_FULLSCREEN, S_H_FULLSCREEN},
     {PG_HOTKEYS, IDC_HK_APPS_LABEL, S_H_APPS},
@@ -1550,8 +1698,8 @@ static INT_PTR CALLBACK main_proc(HWND h, UINT m, WPARAM wp, LPARAM lp)
         SendMessageW(h, WM_SETICON, ICON_SMALL, (LPARAM)small);
         SetPropW(h, SETTINGS_MARK, (HANDLE)1);
         SetWindowTextW(h, T(SETTINGS_TITLE));
-        static const int ids[PG_COUNT] = {IDD_PAGE_GENERAL, IDD_PAGE_CAPTURE, IDD_PAGE_HOTKEYS, IDD_PAGE_TRANSLATE,
-                                           IDD_PAGE_UPDATE,  IDD_PAGE_OCR,     IDD_PAGE_ABOUT};
+        static const int ids[PG_COUNT] = {IDD_PAGE_GENERAL, IDD_PAGE_CAPTURE, IDD_PAGE_RECORD, IDD_PAGE_HOTKEYS,
+                                           IDD_PAGE_TRANSLATE, IDD_PAGE_UPDATE, IDD_PAGE_OCR, IDD_PAGE_ABOUT};
         RECT rc;
         GetWindowRect(S.tabs, &rc);
         MapWindowPoints(NULL, h, (POINT *)&rc, 2);
@@ -1564,7 +1712,11 @@ static INT_PTR CALLBACK main_proc(HWND h, UINT m, WPARAM wp, LPARAM lp)
         SendMessageW(S.tabs, TCM_ADJUSTRECT, FALSE, (LPARAM)&rc);
         for (int i = 0; i < PG_COUNT; i++) {
             S.page[i] = lang_dialog_create(S.inst, ids[i], h, page_proc);
-            SetWindowPos(S.page[i], HWND_TOP, rc.left, rc.top, rc.right - rc.left, rc.bottom - rc.top, SWP_NOACTIVATE);
+            RECT pr;
+            GetWindowRect(S.page[i], &pr);
+            int pw = pr.right - pr.left;
+            int ox = rc.left + MAXI(0, (rc.right - rc.left - pw) / 2);
+            SetWindowPos(S.page[i], HWND_TOP, ox, rc.top, pw, rc.bottom - rc.top, SWP_NOACTIVATE);
             SetDlgItemTextW(S.page[i], IDC_DEFAULTS, T(DEFAULTS));
         }
         for (int i = 0; i < COUNTOF(kTexts); i++)
@@ -1610,6 +1762,7 @@ static INT_PTR CALLBACK main_proc(HWND h, UINT m, WPARAM wp, LPARAM lp)
         SendDlgItemMessageW(S.page[PG_OCR], IDC_O_BAR, PBM_SETRANGE, 0, MAKELPARAM(0, 100));
         ocr_show();
         show_hotkeys();
+        show_rec_controls();
         HWND k = S.page[PG_HOTKEYS];
         CheckDlgButton(k, IDC_HK_FULLSCREEN, S.cfg.block_fullscreen ? BST_CHECKED : BST_UNCHECKED);
         HWND tr = S.page[PG_TRANSLATE];
@@ -1751,6 +1904,7 @@ int settings_main(HINSTANCE inst, const WCHAR *page)
 {
     S.ocr_auto = page && arg_eq(page, L"ocr-install"); /* from the installer: download the module at once */
     S.start_page = !page                                  ? PG_GENERAL
+                   : arg_eq(page, L"record")              ? PG_RECORD
                    : arg_eq(page, L"translate")           ? PG_TRANSLATE
                    : arg_eq(page, L"update")              ? PG_UPDATE
                    : arg_eq(page, L"ocr") || S.ocr_auto   ? PG_OCR

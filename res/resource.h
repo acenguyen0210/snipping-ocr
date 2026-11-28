@@ -11,6 +11,7 @@
 #define IDD_PAGE_HOTKEYS 112
 #define IDD_PAGE_ABOUT 113
 #define IDD_PAGE_TRANSLATE 117
+#define IDD_PAGE_RECORD 118
 
 #define IDC_AUTOSTART 120
 #define IDC_TRAY 121
@@ -46,6 +47,7 @@
 #define IDC_HK_FIELD6 145
 #define IDC_HK_FIELD7 146
 #define IDC_HK_FIELD8 147
+#define IDC_HK_FIELD9 148
 #define IDC_HK_CLEAR1 150
 #define IDC_HK_CLEAR2 151
 #define IDC_HK_CLEAR3 152
@@ -54,6 +56,7 @@
 #define IDC_HK_CLEAR6 155
 #define IDC_HK_CLEAR7 156
 #define IDC_HK_CLEAR8 157
+#define IDC_HK_CLEAR9 158
 #define IDC_HK_STATE1 160
 #define IDC_HK_STATE2 161
 #define IDC_HK_STATE3 162
@@ -62,6 +65,7 @@
 #define IDC_HK_STATE6 165
 #define IDC_HK_STATE7 166
 #define IDC_HK_STATE8 167
+#define IDC_HK_STATE9 168
 
 #define IDD_SHORTCUTS 170
 #define IDC_LIST 171
@@ -98,6 +102,7 @@
 #define IDC_HK_LABEL6 194
 #define IDC_HK_LABEL7 242
 #define IDC_HK_LABEL8 243
+#define IDC_HK_LABEL9 246
 #define IDC_TAGLINE 244
 #define IDC_LICENSE 245
 #define IDC_EXIT_ASK 195
@@ -140,6 +145,28 @@
 #define IDC_TR_MOUSE 259
 #define IDC_TR_INSTANT 260
 #define IDC_TR_PIN_POPUP 261
+
+/* preferences: the screen recording page (Captist) */
+#define IDC_REC_FPS_LABEL 280
+#define IDC_REC_FPS 281
+#define IDC_REC_DEPTH_LABEL 282
+#define IDC_REC_DEPTH 283
+#define IDC_REC_SYS 284
+#define IDC_REC_MIC 285
+#define IDC_REC_ZOOM 286
+#define IDC_REC_BLUR 287
+#define IDC_REC_RIPPLE 288
+#define IDC_REC_KEYS 289
+#define IDC_REC_BG_LABEL 290
+#define IDC_REC_BG 291
+#define IDC_REC_ASPECT_LABEL 292
+#define IDC_REC_ASPECT 293
+#define IDC_REC_PAD_LABEL 294
+#define IDC_REC_PAD 295
+#define IDC_REC_CORNER_LABEL 296
+#define IDC_REC_CORNER 297
+#define IDC_REC_SHADOW 298
+#define IDC_REC_OPEN 299
 
 /* the question before a capture is left (main.c) */
 #define IDD_LEAVE 114

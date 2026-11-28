@@ -1981,6 +1981,10 @@ FUNC refresh
         je .Lrf_nopanel
         call ocr_follow
 .Lrf_nopanel:
+        cmp byte ptr [rip + rec_picking], 0     /* record region picker: start recording on edit */
+        je .Lrf_norec
+        call record_follow
+.Lrf_norec:
         cmp byte ptr Ov(OV_DC), 0
         je 0f
         call refresh_dc

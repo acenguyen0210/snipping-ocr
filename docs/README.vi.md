@@ -34,12 +34,14 @@ Tải bộ cài đặt hoặc bản chạy ngay (Portable) mới nhất tại tr
   - **Kết hợp OCR + Dịch**: nhấn nút **Dịch** ngay trên bảng nhận diện chữ OCR hoặc chọn **Dịch văn bản (OCR)** từ menu chuột phải của ảnh đã ghim.
 - **Ghim màn hình (Pin)**: ghim ảnh chụp, văn bản hoặc bản dịch nổi trên mọi cửa sổ; lăn chuột để phóng to/thu nhỏ, `Ctrl+Cuộn` chỉnh độ mờ.
 - **Chụp cuộn trang dài (`Ctrl+L`)**: tự động ghép ảnh khi bạn cuộn trang.
+- **Quay màn hình & chỉnh sửa video (`F2` / `Ctrl+R`)**: quay vùng chọn, cửa sổ hoặc toàn màn hình ra MP4 (H.264 + AAC hệ thống/micro) không cần thư viện ngoài; tự động zoom mượt vào điểm bấm chuột, gợn sóng click, hiển thị phím tắt, nền mockup bo góc, cắt timeline và xuất MP4.
 
 ## Phím tắt mặc định
 
 | Phím tắt | Chức năng |
 | --- | --- |
 | **F1** | Chụp ảnh màn hình |
+| **F2** | Quay màn hình / Dừng quay |
 | **Shift+F1** | Chụp nhanh toàn màn hình hiện tại và lưu thành tệp |
 | **F3** | Ghim ảnh hoặc chữ từ bộ nhớ tạm lên màn hình |
 | **Shift+F3** | Ẩn / hiện tất cả ảnh đang ghim |
@@ -52,6 +54,7 @@ Tải bộ cài đặt hoặc bản chạy ngay (Portable) mới nhất tại tr
 | **Ctrl+T** / **Chuột giữa** | Ghim ảnh chụp lên màn hình |
 | **Ctrl+O** | Nhận diện chữ (OCR) vùng chọn |
 | **Ctrl+L** | Chụp cuộn trang dài |
+| **Ctrl+R** | Quay video màn hình vùng đang chọn |
 | **Esc** | Hủy / Đóng cửa sổ |
 
 ## Tự biên dịch

@@ -277,5 +277,19 @@
         .long 0x40E00000, 0x41840000
         .long 0x40E00000, 0x40E00000
         .byte 0, 0, 0, 0
+/* screen record: outer ring and inner filled record disc */
+.Lic_record:
+        .byte 3, 0, 0, 0
+        .long 0x41200000, 0x41200000, 0x40E00000, 0x40E00000
+        .byte 2, 8, 0, 0
+        .long 0x41533333, 0x41200000
+        .long 0x41443405, 0x41443405
+        .long 0x41200000, 0x41533333
+        .long 0x40F797F6, 0x41443405
+        .long 0x40D9999A, 0x41200000
+        .long 0x40F797F6, 0x40F797F6
+        .long 0x41200000, 0x40D9999A
+        .long 0x41443405, 0x40F797F6
+        .byte 0, 0, 0, 0
 /* the mosaic icon's grid lines, (float)(3 + 3.5 * i) */
 .Lic_mosaic_grid: .long 0x40400000, 0x40D00000, 0x41200000, 0x41580000, 0x41880000

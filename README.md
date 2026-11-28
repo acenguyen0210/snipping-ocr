@@ -30,6 +30,7 @@
 - **Complete**: screenshots, pins, arrows, text, mosaic, spotlight, magnifier: it is all there
 - **Text recognition**: read the text in a capture, tables included; an optional module that runs entirely on your computer
 - **Long screenshots**: scroll a page and it is stitched together as you go
+- **Screen recording & video editor**: record the screen (area, window, or full screen) with system audio and microphone to MP4 (H.264/AAC), automatic zoom on mouse clicks, click ripples, shortcut captions, background mockups, timeline trimming, and zero external dependencies
 - **Clean**: no ads, open source, no logs, no data collected
 - **Multilingual**: 8 languages, following Windows unless you pick one
 
@@ -47,6 +48,7 @@ There are two portable versions too, with nothing to install: `sniplite_<version
 | Key | What it does |
 | --- | --- |
 | **F1** | Capture |
+| **F2** | Screen record launcher / stop recording |
 | **Shift+F1** | Quick capture: the screen under the mouse straight into a file (the folder is set in Settings) |
 | **F3** | Pin the copied image or text to the screen |
 | **Shift+F3** | Hide / show all pins |
@@ -59,6 +61,7 @@ There are two portable versions too, with nothing to install: `sniplite_<version
 | **Ctrl+O** | Recognize the text of the selection |
 | **Ctrl+Shift+C** | Copy the text of the selection |
 | **Ctrl+L** | Long screenshot: scroll, and it is stitched |
+| **Ctrl+R** | Screen record the selected area |
 | **Esc** | Cancel the capture |
 | **Arrow keys**, **W A S D** | Move the cursor or the selection by one pixel; with Shift, by ten |
 | **Wheel** | Capturing: pick a bigger or smaller window; on a pin: zoom |

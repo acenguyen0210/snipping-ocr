@@ -553,6 +553,7 @@ ENDF
 FUNC ov_cancel
         ALLOC 56
         ENDPROLOG
+        mov byte ptr [rip + rec_picking], 0
         cmp byte ptr OV(OV_ACTIVE), 0
         je .Lca_ret
         SNAP_END
@@ -1057,8 +1058,13 @@ FUNC finish
         jmp .Lfi_cancel
 .Lfi_notocr:
         cmp ebx, ACT_LONG
-        jne .Lfi_picture
+        jne .Lfi_notlong
         call long_begin                 /* the selection, growing as the user scrolls (scroll.c) */
+        jmp .Lfi_cancel
+.Lfi_notlong:
+        cmp ebx, ACT_RECORD
+        jne .Lfi_picture
+        call record_begin_from_overlay  /* screen recording of the selection (record.c) */
         jmp .Lfi_cancel
 .Lfi_picture:
         /* gone from the screen first: nothing is painted until the next message */
@@ -2379,6 +2385,9 @@ FUNC on_button
         je .Lob_finish
         mov ecx, ACT_LONG
         cmp ebx, B_LONG
+        je .Lob_finish
+        mov ecx, ACT_RECORD
+        cmp ebx, B_RECORD
         je .Lob_finish
         mov ecx, ACT_PIN
         cmp ebx, B_PIN

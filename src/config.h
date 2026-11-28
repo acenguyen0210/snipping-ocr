@@ -13,6 +13,7 @@ enum {
     HK_OCRCOPY,
     HK_TRANS_POPUP,
     HK_TRANS_WIN,
+    HK_RECORD,
     HK_COUNT
 };
 enum { THEME_AUTO, THEME_LIGHT, THEME_DARK }; /* the capture's bars: as Windows is set, or always one */
@@ -44,6 +45,20 @@ typedef struct {
     bool trans_mouse_mode;            /* show floating translate icon after mouse selection */
     bool trans_instant;               /* auto-translate while typing in translator window */
     bool trans_popup_pin;             /* keep popup open until Esc / close button */
+    /* Captist-style screen recorder settings */
+    int rec_fps;                      /* 30 or 60 */
+    bool rec_sys_audio;               /* WASAPI loopback system audio */
+    bool rec_mic;                     /* WASAPI default microphone */
+    bool rec_auto_zoom;               /* cluster clicks into auto-zoom clips */
+    int rec_zoom_depth;               /* 15..30 (1.5x .. 3.0x) */
+    bool rec_ripple;                  /* expanding ring on click */
+    bool rec_keys;                    /* shortcut keystroke captions */
+    bool rec_blur;                    /* directional motion blur while camera pans */
+    int rec_bg;                       /* 0 raw, 1..6 Captist mockup backgrounds */
+    int rec_aspect;                   /* 0 native, 1 16:9, 2 9:16, 3 1:1 */
+    int rec_padding;                  /* 0..16 (%) */
+    int rec_corner;                   /* 0..24 (px) */
+    bool rec_shadow;                  /* soft drop shadow behind recording */
 } Config;
 
 void config_defaults(Config *c);
@@ -53,6 +68,7 @@ void config_set_pin_top(bool on);            /* that one setting, changed from a
 void config_set_exit_ask(bool on);           /* and that one, from the question itself */
 void config_set_last_dir(const WCHAR *dir);  /* and the save dialog's folder, after it closed */
 void config_set_mouse_mode(bool on);         /* toggled from the tray menu */
+void config_set_rec(const Config *rec);      /* save recorder/editor style fields back to sniplite.ini */
 void config_path(WCHAR *out, int cap);
 /* The name of a file made at that time, without its ending. out: NAME_CAP characters; returns its length. */
 int name_format(int name, const SYSTEMTIME *t, WCHAR *out);
