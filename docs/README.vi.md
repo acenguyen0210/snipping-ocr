@@ -4,13 +4,25 @@
 
 # sniplite
 
-**Công cụ chụp ảnh màn hình, ghim và dịch nhanh kiểu QTranslate siêu nhẹ, nhân xử lý viết bằng hợp ngữ**
+**Công cụ chụp ảnh màn hình, ghim, dịch nhanh kiểu QTranslate và quay màn hình chỉnh sửa video siêu nhẹ**
 
 [![English](https://img.shields.io/badge/English-eaeef2?style=flat-square)](../README.md) [![Tiếng Việt](https://img.shields.io/badge/Ti%E1%BA%BFng%20Vi%E1%BB%87t-1677e5?style=flat-square)](README.vi.md) [![简体中文](https://img.shields.io/badge/%E7%AE%80%E4%BD%93%E4%B8%AD%E6%96%87-eaeef2?style=flat-square)](README.zh-CN.md) [![繁體中文](https://img.shields.io/badge/%E7%B9%81%E9%AB%94%E4%B8%AD%E6%96%87-eaeef2?style=flat-square)](README.zh-TW.md) [![日本語](https://img.shields.io/badge/%E6%97%A5%E6%9C%AC%E8%AA%9E-eaeef2?style=flat-square)](README.ja.md) [![한국어](https://img.shields.io/badge/%ED%95%9C%EA%B5%AD%EC%96%B4-eaeef2?style=flat-square)](README.ko.md) [![Français](https://img.shields.io/badge/Fran%C3%A7ais-eaeef2?style=flat-square)](README.fr.md) [![Deutsch](https://img.shields.io/badge/Deutsch-eaeef2?style=flat-square)](README.de.md) [![Español](https://img.shields.io/badge/Espa%C3%B1ol-eaeef2?style=flat-square)](README.es.md)
 
 [![phiên bản](https://img.shields.io/github/v/tag/acenguyen0210/snipping-ocr?sort=date&label=phi%C3%AAn%20b%E1%BA%A3n&style=flat-square&color=1677e5)](https://github.com/acenguyen0210/snipping-ocr/releases) [![hệ điều hành](https://img.shields.io/badge/Windows-10%20%2F%2011-3b82f6?style=flat-square)](#t%E1%BA%A3i-xu%E1%BB%91ng) [![giấy phép](https://img.shields.io/badge/MIT-3b82f6?style=flat-square)](../LICENSE)
 
-[**Tải xuống**](#t%E1%BA%A3i-xu%E1%BB%91ng) | [Tính năng chính](#t%C3%ADnh-n%C4%83ng-ch%C3%ADnh) | [Phím tắt](#ph%C3%ADm-t%E1%BA%AFt-m%E1%BA%B7c-%C4%91%E1%BB%8Bnh) | [Ủng hộ cà phê](#%E1%BB%A7ng-h%E1%BB%99-c%C3%A0-ph%C3%AA-donate)
+[**Tải xuống**](#t%E1%BA%A3i-xu%E1%BB%91ng) | [Tính năng chính](#t%C3%ADnh-n%C4%83ng-ch%C3%ADnh) | [Phím tắt](#ph%C3%ADm-t%E1%BA%AFt-m%E1%BA%B7c-%C4%91%E1%BB%8Bnh) | [Giao diện](#giao-di%E1%BB%87n--c%C3%A0i-%C4%91%E1%BA%B7t) | [Ủng hộ cà phê](#%E1%BB%A7ng-h%E1%BB%99-c%C3%A0-ph%C3%AA-donate)
+
+<img src="../pics/demo-edit.png" alt="Chọn vùng và vẽ khung, mũi tên, chữ, đánh số trực tiếp trên ảnh chụp" width="66%">
+<br>
+<img src="../pics/demo-select.png" alt="Tự động nhận diện cửa sổ/điều khiển dưới con trỏ và kính lúp soi từng pixel" width="32.5%"> <img src="../pics/demo-pin.png" alt="Ghim ảnh chụp hoặc ghi chú nổi trên mọi cửa sổ; cuộn chuột để phóng to" width="32.5%">
+<br>
+<img src="../pics/demo-ocr.png" alt="Nhận diện chữ và bảng biểu giữ nguyên cột hoàn toàn ngoại tuyến" width="66%">
+<br>
+<img src="../pics/demo-long.png" alt="Cuộn trang để ghép ảnh dài tự động" width="66%">
+<br>
+<img src="../pics/demo-translate.png" alt="Dịch nhanh vùng chọn mọi nơi kiểu QTranslate (Popup từ điển & Cửa sổ dịch 2 khung)" width="66%">
+<br>
+<img src="../pics/demo-record.png" alt="Quay màn hình MP4 (H.264/AAC) với thanh điều khiển nổi và trình chỉnh sửa video Auto-Zoom" width="66%">
 
 </div>
 
@@ -24,7 +36,7 @@ Tải bộ cài đặt hoặc bản chạy ngay (Portable) mới nhất tại tr
 ## Tính năng chính
 
 - **Siêu nhanh**: nhấn `F1` và ảnh chụp sẵn sàng gần như tức thì nhờ nhân chụp ảnh & vẽ viết bằng hợp ngữ x86-64.
-- **Siêu nhẹ**: dưới 400 KB, không cần cài runtime bên ngoài, giao diện mặc định hoàn toàn bằng **Tiếng Việt** (hỗ trợ 9 ngôn ngữ).
+- **Siêu nhẹ**: ~520 KB, không cần cài runtime bên ngoài, giao diện mặc định hoàn toàn bằng **Tiếng Việt** (hỗ trợ 9 ngôn ngữ).
 - **Dịch nhanh kiểu QTranslate**:
   - **Dịch vùng chọn tức thì (`Ctrl+Q` hoặc nhấn `Ctrl` 2 lần)**: bôi đen chữ ở bất kỳ ứng dụng nào (trình duyệt, Word, PDF, VS Code...) để mở hộp dịch nổi ngay tại con trỏ chuột (có phiên âm và từ điển theo từ loại), tự động giữ nguyên dữ liệu bộ nhớ tạm trước đó.
   - **Tự đảo ngôn ngữ thông minh**: nếu văn bản đã là Tiếng Việt, tự động dịch sang ngôn ngữ đích phụ (mặc định: Tiếng Anh).
@@ -57,6 +69,10 @@ Tải bộ cài đặt hoặc bản chạy ngay (Portable) mới nhất tại tr
 | **Ctrl+R** | Quay video màn hình vùng đang chọn |
 | **Esc** | Hủy / Đóng cửa sổ |
 
+## Giao diện & Cài đặt
+
+<img src="../pics/ui/vi.png" alt="8 tab cài đặt, bảng phím tắt và trình cài đặt sniplite 1.7.0">
+
 ## Tự biên dịch
 
 Cài đặt [w64devkit](https://github.com/skeeto/w64devkit) (hoặc MinGW-w64), thêm thư mục `bin` vào `PATH` rồi chạy `build.bat`. Các tệp thực thi sẽ nằm trong thư mục `build\`.
@@ -75,4 +91,4 @@ Nếu phần mềm hữu ích với công việc của bạn, bạn có thể m�
 
 ## Giấy phép
 
-Phát hành theo giấy phép [MIT](../LICENSE) (phát triển dựa trên [MrTangLuyao/sniplite](https://github.com/MrTangLuyao/sniplite)). Mô-đun OCR đi kèm tải từ [ocr-2](https://github.com/acenguyen0210/snipping-ocr/releases/tag/ocr-2).
+Phát hành theo giấy phép [MIT](../LICENSE) — Tạo bởi [acenguyen0210](https://github.com/acenguyen0210/snipping-ocr). Mô-đun OCR đi kèm tải từ [ocr-2](https://github.com/acenguyen0210/snipping-ocr/releases/tag/ocr-2).

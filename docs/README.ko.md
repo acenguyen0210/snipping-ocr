@@ -6,7 +6,7 @@
 
 **아주 가볍고 빠른 화면 캡처, 고정 도구. 핵심은 어셈블리로 작성했습니다**
 
-[![English](https://img.shields.io/badge/English-eaeef2?style=flat-square)](../README.md) [![简体中文](https://img.shields.io/badge/%E7%AE%80%E4%BD%93%E4%B8%AD%E6%96%87-eaeef2?style=flat-square)](README.zh-CN.md) [![繁體中文](https://img.shields.io/badge/%E7%B9%81%E9%AB%94%E4%B8%AD%E6%96%87-eaeef2?style=flat-square)](README.zh-TW.md) [![日本語](https://img.shields.io/badge/%E6%97%A5%E6%9C%AC%E8%AA%9E-eaeef2?style=flat-square)](README.ja.md) [![한국어](https://img.shields.io/badge/%ED%95%9C%EA%B5%AD%EC%96%B4-1677e5?style=flat-square)](README.ko.md) [![Français](https://img.shields.io/badge/Fran%C3%A7ais-eaeef2?style=flat-square)](README.fr.md) [![Deutsch](https://img.shields.io/badge/Deutsch-eaeef2?style=flat-square)](README.de.md) [![Español](https://img.shields.io/badge/Espa%C3%B1ol-eaeef2?style=flat-square)](README.es.md)
+[![English](https://img.shields.io/badge/English-eaeef2?style=flat-square)](../README.md) [![Tiếng Việt](https://img.shields.io/badge/Ti%E1%BA%BFng%20Vi%E1%BB%87t-eaeef2?style=flat-square)](README.vi.md) [![简体中文](https://img.shields.io/badge/%E7%AE%80%E4%BD%93%E4%B8%AD%E6%96%87-eaeef2?style=flat-square)](README.zh-CN.md) [![繁體中文](https://img.shields.io/badge/%E7%B9%81%E9%AB%94%E4%B8%AD%E6%96%87-eaeef2?style=flat-square)](README.zh-TW.md) [![日本語](https://img.shields.io/badge/%E6%97%A5%E6%9C%AC%E8%AA%9E-eaeef2?style=flat-square)](README.ja.md) [![한국어](https://img.shields.io/badge/%ED%95%9C%EA%B5%AD%EC%96%B4-1677e5?style=flat-square)](README.ko.md) [![Français](https://img.shields.io/badge/Fran%C3%A7ais-eaeef2?style=flat-square)](README.fr.md) [![Deutsch](https://img.shields.io/badge/Deutsch-eaeef2?style=flat-square)](README.de.md) [![Español](https://img.shields.io/badge/Espa%C3%B1ol-eaeef2?style=flat-square)](README.es.md)
 
 [![버전](https://img.shields.io/github/v/tag/acenguyen0210/snipping-ocr?sort=date&label=%EB%B2%84%EC%A0%84&style=flat-square&color=1677e5)](https://github.com/acenguyen0210/snipping-ocr/releases) [![시스템](https://img.shields.io/badge/%EC%8B%9C%EC%8A%A4%ED%85%9C-Windows%2010%20%2F%2011-3b82f6?style=flat-square)](#다운로드) [![라이선스](https://img.shields.io/badge/%EB%9D%BC%EC%9D%B4%EC%84%A0%EC%8A%A4-MIT-3b82f6?style=flat-square)](../LICENSE)
 
@@ -19,19 +19,25 @@
 <img src="../pics/demo-ocr.png" alt="선택한 영역의 글자를 읽습니다. 표는 열을 유지합니다" width="66%">
 <br>
 <img src="../pics/demo-long.png" alt="페이지를 스크롤하면 하나의 긴 스크린샷으로 이어집니다" width="66%">
+<br>
+<img src="../pics/demo-translate.png" alt="선택한 텍스트를 즉시 번역 (팝업 사전 및 2창 번역기)" width="66%">
+<br>
+<img src="../pics/demo-record.png" alt="외부 라이브러리 없이 MP4(H.264/AAC) 화면 녹화 및 자동 줌 비디오 편집" width="66%">
 
 </div>
 
 ## 특징
 
 - **빠름**: F1을 누르면 바로 캡처. 스크린샷 프로그램의 99%보다 빨리 화면이 뜹니다
-- **가벼움**: 본체 약 320KB, 따로 설치할 런타임이 없고 캡처와 그리기의 핵심 코드는 어셈블리입니다
-- **화면 고정**: 스크린샷을 모든 창 위에 고정합니다. 다른 창으로 바꿔도 가려지지 않아 비교하며 보기 좋습니다
+- **가벼움**: 본체 약 520KB, 따로 설치할 런타임이 없고 캡처와 그리기의 핵심 코드는 어셈블리입니다
+- **화면 고정**: 스크린샷이나 번역 결과를 모든 창 위에 고정해 비교하며 보기 좋습니다
 - **충분한 기능**: 캡처, 고정, 화살표, 텍스트, 모자이크, 스포트라이트, 돋보기까지 모두 있습니다
+- **즉시 번역 (QTranslate 스타일)**: 어디서나 텍스트를 선택해 `Ctrl+Q` 또는 `Ctrl` 두 번으로 팝업 번역(발음기호, 사전, 원문 바꾸기 `Ctrl+R`), `Ctrl+Shift+Q`로 2창 번역기와 음성 듣기(TTS) 사용 가능
 - **텍스트 인식**: 캡처 속의 글자와 표를 읽어 냅니다. 선택해서 설치하는 모듈이며 모두 이 컴퓨터에서 동작합니다
 - **스크롤 캡처**: 페이지를 스크롤하면 그 자리에서 이어 붙입니다
+- **화면 녹화 및 비디오 편집기**: 영역·창·전체 화면을 시스템 소리/마이크와 함께 MP4(H.264/AAC)로 녹화하며, 클릭 자동 줌, 모션 블러, 클릭 파문, 단축키 표시 및 목업 내보내기 지원
 - **깔끔함**: 광고 없음, 오픈 소스, 로그 없음, 데이터 수집 없음
-- **다국어**: 8개 언어 지원. 기본은 Windows 언어를 따르고 직접 고를 수도 있습니다
+- **다국어**: 9개 언어 지원 (직접 선택하거나 Windows 언어를 따름)
 
 ## 다운로드
 
@@ -47,11 +53,15 @@
 | 키 | 동작 |
 | --- | --- |
 | **F1** | 캡처 |
+| **F2** | 화면 녹화 시작 / 중지 |
 | **Shift+F1** | 빠른 캡처: 마우스가 있는 화면을 바로 파일로 저장 (저장 위치는 설정에서 지정) |
 | **F3** | 복사한 이미지나 텍스트를 화면에 고정 |
 | **Shift+F3** | 고정 이미지 모두 숨기기 / 표시 |
 | **F4** | 캡처하고 텍스트 인식 (텍스트 인식 모듈 필요) |
 | **Shift+F4** | 캡처하고 텍스트 바로 복사 |
+| **Ctrl+Q** / **Ctrl 두 번** | 선택한 텍스트 즉시 번역 (팝업) |
+| **Ctrl+Shift+Q** | 2창 번역기 열기 |
+| **Ctrl+R** | 선택한 영역 녹화 |
 | **Enter** | 캡처 복사 |
 | **Ctrl+S** | 캡처 저장 |
 | **Ctrl+T** | 캡처를 화면에 고정 |
@@ -129,7 +139,7 @@ Ctrl+S로 여는 저장 대화 상자는 마지막으로 저장한 폴더에서 
 
 ## 설정 화면
 
-<img src="../pics/ui/ko.png" alt="설정의 여섯 탭, 단축키 목록, 설치 프로그램">
+<img src="../pics/ui/ko.png" alt="설정의 여덟 탭, 단축키 목록, 설치 프로그램">
 
 ## 직접 빌드하기
 
@@ -137,7 +147,7 @@ Ctrl+S로 여는 저장 대화 상자는 마지막으로 저장한 폴더에서 
 
 ## 라이선스
 
-[MIT](../LICENSE)
+[MIT](../LICENSE) — [acenguyen0210](https://github.com/acenguyen0210/snipping-ocr) 제작.
 
 ## 서드파티 오픈 소스
 

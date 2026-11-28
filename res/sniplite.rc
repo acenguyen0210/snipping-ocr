@@ -8,7 +8,7 @@
 #define FILE_NAME "sniplite.com"
 #else
 1 RT_MANIFEST "sniplite.manifest"
-#define FILE_DESC "sniplite screenshot and translate tool"
+#define FILE_DESC "sniplite screenshot, translate and screen recorder"
 #define FILE_NAME "sniplite.exe"
 
 IDI_APP ICON "sniplite.ico"
@@ -269,12 +269,13 @@ BEGIN
   BEGIN
     BLOCK "040904B0"
     BEGIN
+      VALUE "CompanyName", "acenguyen0210"
       VALUE "FileDescription", FILE_DESC
       VALUE "FileVersion", "1.7.0"
       VALUE "ProductName", "sniplite"
       VALUE "ProductVersion", "1.7.0"
       VALUE "OriginalFilename", FILE_NAME
-      VALUE "LegalCopyright", "MIT License"
+      VALUE "LegalCopyright", "MIT License - Copyright (c) 2026 acenguyen0210"
     END
   END
   BLOCK "VarFileInfo"

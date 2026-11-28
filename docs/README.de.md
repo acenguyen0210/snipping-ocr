@@ -6,7 +6,7 @@
 
 **Ein winziges, schnelles Werkzeug für Screenshots und Pins, im Kern in Assembler geschrieben**
 
-[![English](https://img.shields.io/badge/English-eaeef2?style=flat-square)](../README.md) [![简体中文](https://img.shields.io/badge/%E7%AE%80%E4%BD%93%E4%B8%AD%E6%96%87-eaeef2?style=flat-square)](README.zh-CN.md) [![繁體中文](https://img.shields.io/badge/%E7%B9%81%E9%AB%94%E4%B8%AD%E6%96%87-eaeef2?style=flat-square)](README.zh-TW.md) [![日本語](https://img.shields.io/badge/%E6%97%A5%E6%9C%AC%E8%AA%9E-eaeef2?style=flat-square)](README.ja.md) [![한국어](https://img.shields.io/badge/%ED%95%9C%EA%B5%AD%EC%96%B4-eaeef2?style=flat-square)](README.ko.md) [![Français](https://img.shields.io/badge/Fran%C3%A7ais-eaeef2?style=flat-square)](README.fr.md) [![Deutsch](https://img.shields.io/badge/Deutsch-1677e5?style=flat-square)](README.de.md) [![Español](https://img.shields.io/badge/Espa%C3%B1ol-eaeef2?style=flat-square)](README.es.md)
+[![English](https://img.shields.io/badge/English-eaeef2?style=flat-square)](../README.md) [![Tiếng Việt](https://img.shields.io/badge/Ti%E1%BA%BFng%20Vi%E1%BB%87t-eaeef2?style=flat-square)](README.vi.md) [![简体中文](https://img.shields.io/badge/%E7%AE%80%E4%BD%93%E4%B8%AD%E6%96%87-eaeef2?style=flat-square)](README.zh-CN.md) [![繁體中文](https://img.shields.io/badge/%E7%B9%81%E9%AB%94%E4%B8%AD%E6%96%87-eaeef2?style=flat-square)](README.zh-TW.md) [![日本語](https://img.shields.io/badge/%E6%97%A5%E6%9C%AC%E8%AA%9E-eaeef2?style=flat-square)](README.ja.md) [![한국어](https://img.shields.io/badge/%ED%95%9C%EA%B5%AD%EC%96%B4-eaeef2?style=flat-square)](README.ko.md) [![Français](https://img.shields.io/badge/Fran%C3%A7ais-eaeef2?style=flat-square)](README.fr.md) [![Deutsch](https://img.shields.io/badge/Deutsch-1677e5?style=flat-square)](README.de.md) [![Español](https://img.shields.io/badge/Espa%C3%B1ol-eaeef2?style=flat-square)](README.es.md)
 
 [![Version](https://img.shields.io/github/v/tag/acenguyen0210/snipping-ocr?sort=date&label=Version&style=flat-square&color=1677e5)](https://github.com/acenguyen0210/snipping-ocr/releases) [![System](https://img.shields.io/badge/System-Windows%2010%20%2F%2011-3b82f6?style=flat-square)](#download) [![Lizenz](https://img.shields.io/badge/Lizenz-MIT-3b82f6?style=flat-square)](../LICENSE)
 
@@ -19,19 +19,25 @@
 <img src="../pics/demo-ocr.png" alt="Den Text der Auswahl lesen; eine Tabelle behält ihre Spalten" width="66%">
 <br>
 <img src="../pics/demo-long.png" alt="Eine Seite scrollen: daraus wird ein einziger langer Screenshot" width="66%">
+<br>
+<img src="../pics/demo-translate.png" alt="Markierten Text in jeder App sofort übersetzen (Popup & 2-Spalten-Übersetzer)" width="66%">
+<br>
+<img src="../pics/demo-record.png" alt="Bildschirm als MP4 (H.264/AAC) aufnehmen und mit Auto-Zoom bearbeiten" width="66%">
 
 </div>
 
 ## Merkmale
 
 - **Schnell**: F1 drücken, und der Screenshot ist da, schneller als bei 99 % der Screenshot-Programme
-- **Schlank**: etwa 320 KB, nichts weiter zu installieren; der Kern für Aufnahme und Zeichnen ist in Assembler geschrieben
-- **Pins**: einen Screenshot über allen Fenstern anheften, damit er beim Arbeiten im Blick bleibt
+- **Schlank**: etwa 520 KB, nichts weiter zu installieren; der Kern für Aufnahme und Zeichnen ist in Assembler geschrieben
+- **Pins**: einen Screenshot oder Text über allen Fenstern anheften, damit er beim Arbeiten im Blick bleibt
 - **Komplett**: Screenshots, Pins, Pfeile, Text, Verpixeln, Spotlight, Lupe, alles dabei
+- **Sofort-Übersetzung (wie QTranslate)**: Text in jeder App per `Ctrl+Q` oder Doppel-Strg übersetzen (Popup mit Lautschrift & Wörterbuch) oder mit `Ctrl+Shift+Q` das 2-Spalten-Fenster mit Sprachausgabe (TTS) nutzen
 - **Texterkennung**: liest den Text einer Aufnahme, auch Tabellen; ein optionales Modul, das vollständig auf dem eigenen Computer läuft
 - **Scrollaufnahmen**: Seite scrollen, sie wird laufend zusammengesetzt
+- **Bildschirmaufnahme & Video-Editor**: Bereich, Fenster oder Vollbild mit Systemaudio/Mikrofon als MP4 (H.264/AAC) aufzeichnen; mit automatischem Klick-Zoom, Bewegungsunschärfe, Klick-Wellen, Tastenanzeige und Mockup-Export
 - **Sauber**: keine Werbung, Open Source, keine Protokolle, keine Datensammlung
-- **Mehrsprachig**: 8 Sprachen; richtet sich nach Windows, solange Sie keine wählen
+- **Mehrsprachig**: 9 Sprachen; frei wählbar oder nach Windows-Einstellung
 
 ## Download
 
@@ -47,11 +53,15 @@ Dazu gibt es zwei portable Versionen ohne Installation: `sniplite_<Version>_port
 | Taste | Funktion |
 | --- | --- |
 | **F1** | Aufnehmen |
+| **F2** | Bildschirmaufnahme / Aufnahme stoppen |
 | **Shift+F1** | Schnellaufnahme: der Bildschirm unter der Maus direkt in eine Datei (Ordner in den Einstellungen) |
 | **F3** | Kopiertes Bild oder kopierten Text anheften |
 | **Shift+F3** | Alle Pins aus- / einblenden |
 | **F4** | Aufnehmen und Text erkennen (mit dem Texterkennungsmodul) |
 | **Shift+F4** | Aufnehmen und Text kopieren |
+| **Ctrl+Q** / **Doppel-Strg** | Markierten Text schnell übersetzen (Popup) |
+| **Ctrl+Shift+Q** | 2-Spalten-Übersetzer öffnen |
+| **Ctrl+R** | Ausgewählten Bereich als Video aufnehmen |
 | **Enter** | Aufnahme kopieren |
 | **Ctrl+S** | Aufnahme speichern |
 | **Ctrl+T** | Aufnahme anheften |
@@ -129,7 +139,7 @@ Ja. `sniplite help` zeigt alle Befehle.
 
 ## Einstellungen
 
-<img src="../pics/ui/de.png" alt="Die sechs Seiten der Einstellungen, die Liste der Tastenkürzel und der Installer">
+<img src="../pics/ui/de.png" alt="Die acht Seiten der Einstellungen, die Liste der Tastenkürzel und der Installer">
 
 ## Selbst bauen
 
@@ -137,7 +147,7 @@ Ja. `sniplite help` zeigt alle Befehle.
 
 ## Lizenz
 
-[MIT](../LICENSE)
+[MIT](../LICENSE) — Erstellt von [acenguyen0210](https://github.com/acenguyen0210/snipping-ocr).
 
 ## Open Source von Dritten
 

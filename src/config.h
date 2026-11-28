@@ -45,7 +45,7 @@ typedef struct {
     bool trans_mouse_mode;            /* show floating translate icon after mouse selection */
     bool trans_instant;               /* auto-translate while typing in translator window */
     bool trans_popup_pin;             /* keep popup open until Esc / close button */
-    /* Captist-style screen recorder settings */
+    /* Screen recorder settings */
     int rec_fps;                      /* 30 or 60 */
     bool rec_sys_audio;               /* WASAPI loopback system audio */
     bool rec_mic;                     /* WASAPI default microphone */
@@ -54,7 +54,7 @@ typedef struct {
     bool rec_ripple;                  /* expanding ring on click */
     bool rec_keys;                    /* shortcut keystroke captions */
     bool rec_blur;                    /* directional motion blur while camera pans */
-    int rec_bg;                       /* 0 raw, 1..6 Captist mockup backgrounds */
+    int rec_bg;                       /* 0 raw, 1..6 mockup backgrounds */
     int rec_aspect;                   /* 0 native, 1 16:9, 2 9:16, 3 1:1 */
     int rec_padding;                  /* 0..16 (%) */
     int rec_corner;                   /* 0..24 (px) */

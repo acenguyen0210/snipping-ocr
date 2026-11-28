@@ -6,7 +6,7 @@
 
 **とても軽くて速い、スクリーンショットとピン留めのツール。コア部分はアセンブリ言語で書かれています**
 
-[![English](https://img.shields.io/badge/English-eaeef2?style=flat-square)](../README.md) [![简体中文](https://img.shields.io/badge/%E7%AE%80%E4%BD%93%E4%B8%AD%E6%96%87-eaeef2?style=flat-square)](README.zh-CN.md) [![繁體中文](https://img.shields.io/badge/%E7%B9%81%E9%AB%94%E4%B8%AD%E6%96%87-eaeef2?style=flat-square)](README.zh-TW.md) [![日本語](https://img.shields.io/badge/%E6%97%A5%E6%9C%AC%E8%AA%9E-1677e5?style=flat-square)](README.ja.md) [![한국어](https://img.shields.io/badge/%ED%95%9C%EA%B5%AD%EC%96%B4-eaeef2?style=flat-square)](README.ko.md) [![Français](https://img.shields.io/badge/Fran%C3%A7ais-eaeef2?style=flat-square)](README.fr.md) [![Deutsch](https://img.shields.io/badge/Deutsch-eaeef2?style=flat-square)](README.de.md) [![Español](https://img.shields.io/badge/Espa%C3%B1ol-eaeef2?style=flat-square)](README.es.md)
+[![English](https://img.shields.io/badge/English-eaeef2?style=flat-square)](../README.md) [![Tiếng Việt](https://img.shields.io/badge/Ti%E1%BA%BFng%20Vi%E1%BB%87t-eaeef2?style=flat-square)](README.vi.md) [![简体中文](https://img.shields.io/badge/%E7%AE%80%E4%BD%93%E4%B8%AD%E6%96%87-eaeef2?style=flat-square)](README.zh-CN.md) [![繁體中文](https://img.shields.io/badge/%E7%B9%81%E9%AB%94%E4%B8%AD%E6%96%87-eaeef2?style=flat-square)](README.zh-TW.md) [![日本語](https://img.shields.io/badge/%E6%97%A5%E6%9C%AC%E8%AA%9E-1677e5?style=flat-square)](README.ja.md) [![한국어](https://img.shields.io/badge/%ED%95%9C%EA%B5%AD%EC%96%B4-eaeef2?style=flat-square)](README.ko.md) [![Français](https://img.shields.io/badge/Fran%C3%A7ais-eaeef2?style=flat-square)](README.fr.md) [![Deutsch](https://img.shields.io/badge/Deutsch-eaeef2?style=flat-square)](README.de.md) [![Español](https://img.shields.io/badge/Espa%C3%B1ol-eaeef2?style=flat-square)](README.es.md)
 
 [![バージョン](https://img.shields.io/github/v/tag/acenguyen0210/snipping-ocr?sort=date&label=%E3%83%90%E3%83%BC%E3%82%B8%E3%83%A7%E3%83%B3&style=flat-square&color=1677e5)](https://github.com/acenguyen0210/snipping-ocr/releases) [![対応 OS](https://img.shields.io/badge/%E5%AF%BE%E5%BF%9C%20OS-Windows%2010%20%2F%2011-3b82f6?style=flat-square)](#ダウンロード) [![ライセンス](https://img.shields.io/badge/%E3%83%A9%E3%82%A4%E3%82%BB%E3%83%B3%E3%82%B9-MIT-3b82f6?style=flat-square)](../LICENSE)
 
@@ -19,19 +19,25 @@
 <img src="../pics/demo-ocr.png" alt="選択範囲の文字を読み取ります。表は列を保ちます" width="66%">
 <br>
 <img src="../pics/demo-long.png" alt="ページをスクロールすると 1 枚の長いスクリーンショットになります" width="66%">
+<br>
+<img src="../pics/demo-translate.png" alt="選択したテキストを即座に翻訳（ポップアップ辞書 & 2ペイン翻訳ウィンドウ）" width="66%">
+<br>
+<img src="../pics/demo-record.png" alt="外部ライブラリ不要の MP4 画面録画と自動ズーム付き動画エディター" width="66%">
 
 </div>
 
 ## 特長
 
 - **速い**：F1 を押せばすぐキャプチャ。99% のスクリーンショットソフトより速く表示されます
-- **軽い**：本体は約 320 KB。ランタイムのインストールは不要で、キャプチャと描画のコア部分はアセンブリ言語です
-- **ピン留め**：スクリーンショットを最前面に固定。ほかのウィンドウに切り替えても隠れないので、見比べるのに便利です
+- **軽い**：本体は約 520 KB。ランタイムのインストールは不要で、キャプチャと描画のコア部分はアセンブリ言語です
+- **ピン留め**：スクリーンショットや翻訳を最前面に固定。ほかのウィンドウに切り替えても隠れません
 - **十分な機能**：キャプチャ、ピン留め、矢印、文字、モザイク、スポットライト、拡大鏡がひととおり揃っています
+- **即時翻訳（QTranslate 風）**：任意のアプリで文字を選択して `Ctrl+Q` または `Ctrl` 2回押しでポップアップ翻訳（発音記号・辞書・ワンクリック置換 `Ctrl+R`）、`Ctrl+Shift+Q` で2ペイン翻訳ウィンドウと音声読み上げ（TTS）も使えます
 - **文字認識**：キャプチャ内の文字や表を読み取れます。任意で追加するモジュールで、すべてこのパソコン上で動きます
 - **スクロールキャプチャ**：ページをスクロールすると、その場でつなぎ合わせます
+- **画面録画 & 動画エディター**：範囲・ウィンドウ・全画面をシステム音声やマイクとともに MP4（H.264/AAC）で録画し、クリック自動ズーム、クリック波紋、ショートカット表示、グラデーション背景枠で書き出せます
 - **クリーン**：広告なし、オープンソース、ログなし、データ収集なし
-- **多言語**：8 言語に対応。既定では Windows の言語に従い、自分で選ぶこともできます
+- **多言語**：9 言語に対応（既定または Windows に追従・手動選択可能）
 
 ## ダウンロード
 
@@ -47,11 +53,15 @@
 | キー | 動作 |
 | --- | --- |
 | **F1** | キャプチャ |
+| **F2** | 画面録画ランチャー / 録画停止 |
 | **Shift+F1** | クイック撮影：マウスのある画面をそのままファイルに保存（保存先は設定で変更） |
 | **F3** | コピーした画像や文字を画面にピン留め |
 | **Shift+F3** | すべてのピンを隠す / 表示 |
 | **F4** | キャプチャして文字を読み取る（文字認識モジュールが必要） |
 | **Shift+F4** | キャプチャして文字をそのままコピー |
+| **Ctrl+Q** / **Ctrl 2回** | 選択テキストを即時翻訳（ポップアップ） |
+| **Ctrl+Shift+Q** | 2ペイン翻訳ウィンドウを開く |
+| **Ctrl+R** | 選択範囲を画面録画 |
 | **Enter** | キャプチャをコピー |
 | **Ctrl+S** | キャプチャを保存 |
 | **Ctrl+T** | キャプチャを画面にピン留め |
@@ -129,7 +139,7 @@ Ctrl+S の保存ダイアログには、前回保存したフォルダーが表�
 
 ## 設定画面
 
-<img src="../pics/ui/ja.png" alt="設定の 6 つのタブ、ショートカット一覧、インストーラー">
+<img src="../pics/ui/ja.png" alt="設定の 8 つのタブ、ショートカット一覧、インストーラー">
 
 ## 自分でビルドする
 
@@ -137,7 +147,7 @@ Ctrl+S の保存ダイアログには、前回保存したフォルダーが表�
 
 ## ライセンス
 
-[MIT](../LICENSE)
+[MIT](../LICENSE) — [acenguyen0210](https://github.com/acenguyen0210/snipping-ocr) により作成・公開。
 
 ## サードパーティのオープンソース
 

@@ -29,7 +29,7 @@ void also_save(const uint32_t *px, int w, int h);
 void long_begin(void);
 void long_cancel(void);
 
-/* record.c: Captist-style screen recorder. record_begin_from_overlay starts
+/* record.c: screen recorder. record_begin_from_overlay starts
  * recording the current capture selection. */
 void finish(int act);
 void record_begin_from_overlay(void);

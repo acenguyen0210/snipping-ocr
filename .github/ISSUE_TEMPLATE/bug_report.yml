@@ -6,13 +6,12 @@ body:
   - type: markdown
     attributes:
       value: |
-        本人目前很忙，维护时间有限，可能收到反馈，解决反馈时间都会有点长。
-        I am busy at the moment and have little time for maintenance, so replies and fixes may take a while.
+        Created by **acenguyen0210** ([snipping-ocr](https://github.com/acenguyen0210/snipping-ocr)). Please describe the issue clearly below.
   - type: input
     id: version
     attributes:
       label: Version
-      placeholder: 1.6.0, installed or portable
+      placeholder: 1.7.0, installed or portable
     validations:
       required: true
   - type: input

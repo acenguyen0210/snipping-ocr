@@ -146,7 +146,7 @@
 #define IDC_TR_INSTANT 260
 #define IDC_TR_PIN_POPUP 261
 
-/* preferences: the screen recording page (Captist) */
+/* preferences: the screen recording page */
 #define IDC_REC_FPS_LABEL 280
 #define IDC_REC_FPS 281
 #define IDC_REC_DEPTH_LABEL 282

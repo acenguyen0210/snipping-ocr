@@ -6,8 +6,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        本人目前很忙，维护时间有限，可能收到反馈，解决反馈时间都会有点长。
-        I am busy at the moment and have little time for maintenance, so replies and fixes may take a while.
+        Created by **acenguyen0210** ([snipping-ocr](https://github.com/acenguyen0210/snipping-ocr)). Suggest an improvement or new feature below.
   - type: textarea
     id: what
     attributes:

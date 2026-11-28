@@ -4,7 +4,7 @@
 
 # sniplite
 
-**A tiny, fast screenshot and pin tool, with its core written in assembly**
+**A tiny, fast screenshot, pin, instant translation and screen recording tool, with its core written in assembly**
 
 [![English](https://img.shields.io/badge/English-1677e5?style=flat-square)](README.md) [![Tiếng Việt](https://img.shields.io/badge/Ti%E1%BA%BFng%20Vi%E1%BB%87t-eaeef2?style=flat-square)](docs/README.vi.md) [![简体中文](https://img.shields.io/badge/%E7%AE%80%E4%BD%93%E4%B8%AD%E6%96%87-eaeef2?style=flat-square)](docs/README.zh-CN.md) [![繁體中文](https://img.shields.io/badge/%E7%B9%81%E9%AB%94%E4%B8%AD%E6%96%87-eaeef2?style=flat-square)](docs/README.zh-TW.md) [![日本語](https://img.shields.io/badge/%E6%97%A5%E6%9C%AC%E8%AA%9E-eaeef2?style=flat-square)](docs/README.ja.md) [![한국어](https://img.shields.io/badge/%ED%95%9C%EA%B5%AD%EC%96%B4-eaeef2?style=flat-square)](docs/README.ko.md) [![Français](https://img.shields.io/badge/Fran%C3%A7ais-eaeef2?style=flat-square)](docs/README.fr.md) [![Deutsch](https://img.shields.io/badge/Deutsch-eaeef2?style=flat-square)](docs/README.de.md) [![Español](https://img.shields.io/badge/Espa%C3%B1ol-eaeef2?style=flat-square)](docs/README.es.md)
 
@@ -19,20 +19,25 @@
 <img src="pics/demo-ocr.png" alt="Read the text of what you select; a table keeps its columns" width="66%">
 <br>
 <img src="pics/demo-long.png" alt="Scroll a page and it is stitched into one long screenshot" width="66%">
+<br>
+<img src="pics/demo-translate.png" alt="Select text in any app and translate instantly (Popup & 2-pane QTranslate window)" width="66%">
+<br>
+<img src="pics/demo-record.png" alt="Record screen to MP4 (H.264/AAC) and edit with smart Auto-Zoom, click ripples and mockup framing" width="66%">
 
 </div>
 
 ## Features
 
 - **Fast**: press F1 and the screenshot is there, sooner than in 99% of screenshot tools
-- **Light**: about 320 KB, nothing else to install; the capture and drawing core is written in assembly
-- **Pins**: pin a screenshot on top of every other window, so it stays in view while you work
+- **Light**: about 520 KB, nothing else to install; the capture and drawing core is written in assembly
+- **Pins**: pin a screenshot, note or translation on top of every other window, so it stays in view while you work
 - **Complete**: screenshots, pins, arrows, text, mosaic, spotlight, magnifier: it is all there
+- **Instant translation (QTranslate style)**: highlight text in any app (`Ctrl+Q` or Double-Ctrl) for an instant popup with phonetics, dictionary and one-click Replace (`Ctrl+R`); or open the 2-pane translator window (`Ctrl+Shift+Q`) with live typing translation, Google / MyMemory, TTS and OCR + Translate
 - **Text recognition**: read the text in a capture, tables included; an optional module that runs entirely on your computer
 - **Long screenshots**: scroll a page and it is stitched together as you go
 - **Screen recording & video editor**: record the screen (area, window, or full screen) with system audio and microphone to MP4 (H.264/AAC), automatic zoom on mouse clicks, click ripples, shortcut captions, background mockups, timeline trimming, and zero external dependencies
 - **Clean**: no ads, open source, no logs, no data collected
-- **Multilingual**: 8 languages, following Windows unless you pick one
+- **Multilingual**: 9 languages (Vietnamese by default, or follows Windows / your choice)
 
 ## Download
 
@@ -54,6 +59,8 @@ There are two portable versions too, with nothing to install: `sniplite_<version
 | **Shift+F3** | Hide / show all pins |
 | **F4** | Capture and read the text (with the text recognition module) |
 | **Shift+F4** | Capture and copy the text |
+| **Ctrl+Q** / **Double Ctrl** | Quick translate selected text in any app (Popup) |
+| **Ctrl+Shift+Q** | Open 2-pane translator window (auto-translates selection) |
 | **Enter** | Copy the capture |
 | **Ctrl+S** | Save the capture |
 | **Ctrl+T** | Pin the capture to the screen |
@@ -132,7 +139,7 @@ Yes. Run `sniplite help` to see it.
 
 ## Settings
 
-<img src="pics/ui/en.png" alt="The six pages of the settings, the shortcut list and the installer">
+<img src="pics/ui/en.png" alt="The eight pages of settings, the shortcut list and the installer">
 
 ## Build it yourself
 
@@ -140,7 +147,7 @@ Install [w64devkit](https://github.com/skeeto/w64devkit) (or another MinGW-w64),
 
 ## License
 
-[MIT](LICENSE) (based on [MrTangLuyao/sniplite](https://github.com/MrTangLuyao/sniplite))
+[MIT](LICENSE) — Created by [acenguyen0210](https://github.com/acenguyen0210/snipping-ocr).
 
 ## Buy Me a Coffee
 

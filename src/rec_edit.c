@@ -1,4 +1,4 @@
-/* Captist-style post-capture engine: auto-zoom click clustering, critically-damped
+/* Post-capture video engine: auto-zoom click clustering, critically-damped
  * spring camera, mockup background & rounded-shadow compositor, motion blur, click
  * ripples, crisp vector cursor, keystroke captions, interactive editor & MP4 export. */
 #pragma GCC optimize("O2")
@@ -225,7 +225,7 @@ static void rec_build_auto_zooms(RecSession *s)
             cur.ty = cur.ty * 0.55f + c.ny * 0.45f;
             last_click_t = c.t_ms;
         } else if (dt <= 2100) {
-            /* Captist back-to-back hand-off: cut cleanly into next zoom without zooming out */
+            /* Back-to-back hand-off: cut cleanly into next zoom without zooming out */
             uint32_t split = c.t_ms > 180 ? c.t_ms - 180 : c.t_ms;
             if (split < cur.start_ms + 350)
                 split = MINI(dur, cur.start_ms + 350);
@@ -388,7 +388,7 @@ static CamSample cam_at(uint32_t t_ms)
     return a;
 }
 
-/* ---- Captist Mockup Background + Shadow Cache & Frame Compositor ------------------- */
+/* ---- Mockup Background + Shadow Cache & Frame Compositor ------------------- */
 
 static const struct {
     uint32_t c0, c1; /* 0xRRGGBB */
@@ -578,7 +578,7 @@ static void draw_vector_cursor(const Surf *s, float mx, float my, float sc, uint
         d_line(s, mx - w, my + h, mx + w, my + h, lw, 0xFFFFFF, 255);
         return;
     }
-    /* Crisp macOS/Captist arrow built from two convex parts (triangle head + quad stem) */
+    /* Crisp vector arrow cursor built from two convex parts (triangle head + quad stem) */
     float sz = 20.0f * sc;
     float sh_head[6] = {mx + 1.5f * sc, my + 2.0f * sc, mx + 1.5f * sc, my + sz * 0.94f, mx + sz * 0.72f, my + sz * 0.68f};
     float sh_stem[8] = {mx + sz * 0.20f, my + sz * 0.62f, mx + sz * 0.42f, my + sz * 1.07f, mx + sz * 0.58f, my + sz * 0.99f, mx + sz * 0.37f, my + sz * 0.56f};

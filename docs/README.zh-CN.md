@@ -6,7 +6,7 @@
 
 **极度轻量的截图贴图工具，核心用汇编开发**
 
-[![English](https://img.shields.io/badge/English-eaeef2?style=flat-square)](../README.md) [![简体中文](https://img.shields.io/badge/%E7%AE%80%E4%BD%93%E4%B8%AD%E6%96%87-1677e5?style=flat-square)](README.zh-CN.md) [![繁體中文](https://img.shields.io/badge/%E7%B9%81%E9%AB%94%E4%B8%AD%E6%96%87-eaeef2?style=flat-square)](README.zh-TW.md) [![日本語](https://img.shields.io/badge/%E6%97%A5%E6%9C%AC%E8%AA%9E-eaeef2?style=flat-square)](README.ja.md) [![한국어](https://img.shields.io/badge/%ED%95%9C%EA%B5%AD%EC%96%B4-eaeef2?style=flat-square)](README.ko.md) [![Français](https://img.shields.io/badge/Fran%C3%A7ais-eaeef2?style=flat-square)](README.fr.md) [![Deutsch](https://img.shields.io/badge/Deutsch-eaeef2?style=flat-square)](README.de.md) [![Español](https://img.shields.io/badge/Espa%C3%B1ol-eaeef2?style=flat-square)](README.es.md)
+[![English](https://img.shields.io/badge/English-eaeef2?style=flat-square)](../README.md) [![Tiếng Việt](https://img.shields.io/badge/Ti%E1%BA%BFng%20Vi%E1%BB%87t-eaeef2?style=flat-square)](README.vi.md) [![简体中文](https://img.shields.io/badge/%E7%AE%80%E4%BD%93%E4%B8%AD%E6%96%87-1677e5?style=flat-square)](README.zh-CN.md) [![繁體中文](https://img.shields.io/badge/%E7%B9%81%E9%AB%94%E4%B8%AD%E6%96%87-eaeef2?style=flat-square)](README.zh-TW.md) [![日本語](https://img.shields.io/badge/%E6%97%A5%E6%9C%AC%E8%AA%9E-eaeef2?style=flat-square)](README.ja.md) [![한국어](https://img.shields.io/badge/%ED%95%9C%EA%B5%AD%EC%96%B4-eaeef2?style=flat-square)](README.ko.md) [![Français](https://img.shields.io/badge/Fran%C3%A7ais-eaeef2?style=flat-square)](README.fr.md) [![Deutsch](https://img.shields.io/badge/Deutsch-eaeef2?style=flat-square)](README.de.md) [![Español](https://img.shields.io/badge/Espa%C3%B1ol-eaeef2?style=flat-square)](README.es.md)
 
 [![版本](https://img.shields.io/github/v/tag/acenguyen0210/snipping-ocr?sort=date&label=%E7%89%88%E6%9C%AC&style=flat-square&color=1677e5)](https://github.com/acenguyen0210/snipping-ocr/releases) [![系统](https://img.shields.io/badge/%E7%B3%BB%E7%BB%9F-Windows%2010%20%2F%2011-3b82f6?style=flat-square)](#下载) [![许可证](https://img.shields.io/badge/%E8%AE%B8%E5%8F%AF%E8%AF%81-MIT-3b82f6?style=flat-square)](../LICENSE)
 
@@ -19,19 +19,25 @@
 <img src="../pics/zh/demo-ocr.png" alt="识别选区里的文字，表格保持分列" width="66%">
 <br>
 <img src="../pics/zh/demo-long.png" alt="滚动页面，自动拼成一张长截图" width="66%">
+<br>
+<img src="../pics/demo-translate.png" alt="在任何应用中划词即时翻译（弹窗与双栏翻译窗口）" width="66%">
+<br>
+<img src="../pics/demo-record.png" alt="零依赖录屏为 MP4（H.264/AAC），内置智能缩放与 Mockup 视频编辑器" width="66%">
 
 </div>
 
 ## 特色
 
 - **快**：按F1截图 领先99%截图软件的截图速度
-- **轻**：本体约320KB，无需安装任何运行库，截图和绘图的核心代码用汇编编写
-- **能贴图**：把截图钉在屏幕最上层，切到别的窗口也挡不住，对照着看很方便
+- **轻**：本体约520KB，无需安装任何运行库，截图和绘图的核心代码用汇编编写
+- **能贴图**：把截图或翻译结果钉在屏幕最上层，切到别的窗口也挡不住，对照着看很方便
 - **够用**：功能全面，截图，贴图，箭头，文字，马赛克，聚光灯，放大镜 样样都有
+- **划词翻译（类似 QTranslate）**：在任意程序中选中文字按 `Ctrl+Q` 或连按两次 `Ctrl` 弹出即时翻译（支持音标与词典、一键替换原文 `Ctrl+R`），也可用 `Ctrl+Shift+Q` 打开双栏翻译窗口与语音朗读（TTS）
 - **能识字**：截图里的文字和表格都能识别出来，模块可选，全部在本机完成
 - **长截图**：自己滚动页面，边滚边自动拼接
+- **录屏与自动缩放剪辑**：支持区域/窗口/全屏录制为 MP4（H.264 + AAC 系统声音与麦克风），点击自动缩放、动态模糊、点击波纹、快捷键字幕与渐变背景框导出
 - **干净**：没有广告，开源，无日志，不收集数据
-- **多语言**：内置 8 种语言，默认跟随系统，也可以自己选
+- **多语言**：内置 9 种语言（默认越南语，可选中文或跟随系统）
 
 ## 下载
 
@@ -47,11 +53,15 @@
 | 按键 | 作用 |
 | --- | --- |
 | **F1** | 截图 |
+| **F2** | 录屏启动器 / 停止录屏 |
 | **Shift+F1** | 快速截屏：鼠标所在的屏幕直接存成文件（保存位置在首选项里设置） |
 | **F3** | 把复制的图片或文字贴到屏幕上 |
 | **Shift+F3** | 隐藏 / 显示所有贴图 |
 | **F4** | 截图并识别文字（需要文字识别模块） |
 | **Shift+F4** | 截图并直接复制文字 |
+| **Ctrl+Q** / **连按两次 Ctrl** | 划词弹窗翻译 |
+| **Ctrl+Shift+Q** | 打开双栏翻译窗口 |
+| **Ctrl+R** | 录制当前选区视频 |
 | **Enter** | 复制截图 |
 | **Ctrl+S** | 保存截图 |
 | **Ctrl+T** | 把截图贴到屏幕上 |
@@ -129,7 +139,7 @@
 
 ## 首选项
 
-<img src="../pics/ui/zh-CN.png" alt="首选项的六个页面、快捷键列表和安装程序">
+<img src="../pics/ui/zh-CN.png" alt="首选项的八个页面、快捷键列表和安装程序">
 
 ## 自己编译
 
@@ -137,7 +147,7 @@
 
 ## 许可证
 
-[MIT](../LICENSE)
+[MIT](../LICENSE) — 由 [acenguyen0210](https://github.com/acenguyen0210/snipping-ocr) 创建与维护。
 
 ## 第三方开源组件
 

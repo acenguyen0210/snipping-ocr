@@ -1,6 +1,6 @@
-/* Captist-style screen recorder: launcher, WASAPI audio + GDI screen capture,
+/* Screen recorder: launcher, WASAPI audio + GDI screen capture,
  * real-time H.264/AAC encoding via Windows Media Foundation, input event logging
- * (cursor, clicks, shortcut captions), and Captist floating recording notch. */
+ * (cursor, clicks, shortcut captions), and floating recording notch. */
 #pragma GCC optimize("O2")
 #include "record.h"
 #include "draw.h"
@@ -288,7 +288,7 @@ void record_begin_from_overlay(void)
     record_begin_rect(rc, c.rec_fps, c.rec_sys_audio, c.rec_mic, c.rec_auto_zoom, c.rec_keys);
 }
 
-/* ---- Helper 1: Captist Launcher (`--record-launcher`) ------------------------------ */
+/* ---- Helper 1: Recorder Launcher (`--record-launcher`) ------------------------------ */
 
 enum {
     LC_AREA = 1001,
@@ -1141,7 +1141,7 @@ static DWORD WINAPI video_thread(void *arg)
     return 0;
 }
 
-/* ---- Captist Floating Top Notch (`sniplite.rec.notch`) & Region Frame --------------- */
+/* ---- Floating Top Notch (`sniplite.rec.notch`) & Region Frame --------------- */
 
 static RECT notch_btn_rect(int btn)
 {
@@ -1587,7 +1587,7 @@ static int run_record(HINSTANCE inst, int argc, WCHAR **argv)
         return 1;
     }
 
-    /* Setup Captist Floating Notch + Region Border Frame (excluded from capture!) */
+    /* Setup Floating Notch + Region Border Frame (excluded from capture!) */
     POINT mid = {(R.rc.left + R.rc.right) / 2, (R.rc.top + R.rc.bottom) / 2};
     R.s = dpi_scale_at(mid);
     MONITORINFO mi = {sizeof mi};
@@ -1705,7 +1705,7 @@ static int run_record(HINSTANCE inst, int argc, WCHAR **argv)
         rec_cleanup_dir(R.dir);
         return 0;
     }
-    /* Transition directly into Captist-style Preview & Export Editor */
+    /* Transition directly into Preview & Export Editor */
     return rec_editor_run(inst, R.dir);
 }
 

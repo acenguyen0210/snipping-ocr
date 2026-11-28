@@ -6,7 +6,7 @@
 
 **Una herramienta diminuta y rápida para capturar la pantalla y fijar imágenes, con el núcleo escrito en ensamblador**
 
-[![English](https://img.shields.io/badge/English-eaeef2?style=flat-square)](../README.md) [![简体中文](https://img.shields.io/badge/%E7%AE%80%E4%BD%93%E4%B8%AD%E6%96%87-eaeef2?style=flat-square)](README.zh-CN.md) [![繁體中文](https://img.shields.io/badge/%E7%B9%81%E9%AB%94%E4%B8%AD%E6%96%87-eaeef2?style=flat-square)](README.zh-TW.md) [![日本語](https://img.shields.io/badge/%E6%97%A5%E6%9C%AC%E8%AA%9E-eaeef2?style=flat-square)](README.ja.md) [![한국어](https://img.shields.io/badge/%ED%95%9C%EA%B5%AD%EC%96%B4-eaeef2?style=flat-square)](README.ko.md) [![Français](https://img.shields.io/badge/Fran%C3%A7ais-eaeef2?style=flat-square)](README.fr.md) [![Deutsch](https://img.shields.io/badge/Deutsch-eaeef2?style=flat-square)](README.de.md) [![Español](https://img.shields.io/badge/Espa%C3%B1ol-1677e5?style=flat-square)](README.es.md)
+[![English](https://img.shields.io/badge/English-eaeef2?style=flat-square)](../README.md) [![Tiếng Việt](https://img.shields.io/badge/Ti%E1%BA%BFng%20Vi%E1%BB%87t-eaeef2?style=flat-square)](README.vi.md) [![简体中文](https://img.shields.io/badge/%E7%AE%80%E4%BD%93%E4%B8%AD%E6%96%87-eaeef2?style=flat-square)](README.zh-CN.md) [![繁體中文](https://img.shields.io/badge/%E7%B9%81%E9%AB%94%E4%B8%AD%E6%96%87-eaeef2?style=flat-square)](README.zh-TW.md) [![日本語](https://img.shields.io/badge/%E6%97%A5%E6%9C%AC%E8%AA%9E-eaeef2?style=flat-square)](README.ja.md) [![한국어](https://img.shields.io/badge/%ED%95%9C%EA%B5%AD%EC%96%B4-eaeef2?style=flat-square)](README.ko.md) [![Français](https://img.shields.io/badge/Fran%C3%A7ais-eaeef2?style=flat-square)](README.fr.md) [![Deutsch](https://img.shields.io/badge/Deutsch-eaeef2?style=flat-square)](README.de.md) [![Español](https://img.shields.io/badge/Espa%C3%B1ol-1677e5?style=flat-square)](README.es.md)
 
 [![versión](https://img.shields.io/github/v/tag/acenguyen0210/snipping-ocr?sort=date&label=versi%C3%B3n&style=flat-square&color=1677e5)](https://github.com/acenguyen0210/snipping-ocr/releases) [![sistema](https://img.shields.io/badge/sistema-Windows%2010%20%2F%2011-3b82f6?style=flat-square)](#descargar) [![licencia](https://img.shields.io/badge/licencia-MIT-3b82f6?style=flat-square)](../LICENSE)
 
@@ -19,19 +19,25 @@
 <img src="../pics/demo-ocr.png" alt="Lee el texto de la selección; una tabla conserva sus columnas" width="66%">
 <br>
 <img src="../pics/demo-long.png" alt="Desplaza una página y se convierte en una sola captura larga" width="66%">
+<br>
+<img src="../pics/demo-translate.png" alt="Traduce al instante el texto seleccionado (ventana emergente y traductor de 2 paneles)" width="66%">
+<br>
+<img src="../pics/demo-record.png" alt="Graba la pantalla en MP4 (H.264/AAC) y edita con Auto-Zoom y fondos mockup" width="66%">
 
 </div>
 
 ## Características
 
 - **Rápido**: pulsa F1 y la captura está ahí, antes que en el 99 % de las herramientas de captura
-- **Ligero**: unos 320 KB, sin nada más que instalar; el núcleo de captura y dibujo está escrito en ensamblador
-- **Fijar**: fija una captura por encima de todas las ventanas para tenerla a la vista mientras trabajas
+- **Ligero**: unos 520 KB, sin nada más que instalar; el núcleo de captura y dibujo está escrito en ensamblador
+- **Fijar**: fija una captura o traducción por encima de todas las ventanas para tenerla a la vista mientras trabajas
 - **Completo**: capturas, imágenes fijadas, flechas, texto, mosaico, foco, lupa: no falta nada
+- **Traducción instantánea (estilo QTranslate)**: selecciona texto en cualquier app (`Ctrl+Q` o doble Ctrl) para abrir el traductor emergente con fonética, diccionario y reemplazo (`Ctrl+R`), o abre la ventana de 2 paneles (`Ctrl+Shift+Q`) con TTS
 - **Reconocimiento de texto**: lee el texto de una captura, tablas incluidas; un módulo opcional que funciona por completo en tu equipo
 - **Capturas con desplazamiento**: desplaza la página y se va uniendo sola
+- **Grabación de pantalla y editor de vídeo**: graba área, ventana o pantalla completa con audio del sistema y micrófono a MP4 (H.264/AAC), con Auto-Zoom al hacer clic, ondas, teclas y exportación limpia
 - **Limpio**: sin anuncios, de código abierto, sin archivos de registro, sin recopilar datos
-- **Multilingüe**: 8 idiomas; sigue el de Windows salvo que elijas otro
+- **Multilingüe**: 9 idiomas; configurable o según Windows
 
 ## Descargar
 
@@ -47,11 +53,15 @@ También hay dos versiones portables, sin instalación: `sniplite_<versión>_por
 | Tecla | Qué hace |
 | --- | --- |
 | **F1** | Capturar |
+| **F2** | Grabador de pantalla / detener grabación |
 | **Shift+F1** | Captura rápida: la pantalla donde está el ratón, directamente a un archivo (la carpeta se elige en los ajustes) |
 | **F3** | Fijar en pantalla la imagen o el texto copiado |
 | **Shift+F3** | Ocultar / mostrar todas las imágenes fijadas |
 | **F4** | Capturar y leer el texto (con el módulo de reconocimiento de texto) |
 | **Shift+F4** | Capturar y copiar el texto |
+| **Ctrl+Q** / **Doble Ctrl** | Traducir selección rápidamente (Popup) |
+| **Ctrl+Shift+Q** | Abrir ventana de traductor de 2 paneles |
+| **Ctrl+R** | Grabar la zona seleccionada en vídeo |
 | **Enter** | Copiar la captura |
 | **Ctrl+S** | Guardar la captura |
 | **Ctrl+T** | Fijar la captura en pantalla |
@@ -129,7 +139,7 @@ Sí. Ejecuta `sniplite help` para ver los comandos.
 
 ## Ajustes
 
-<img src="../pics/ui/es.png" alt="Las seis pestañas de los ajustes, la lista de atajos y el instalador">
+<img src="../pics/ui/es.png" alt="Las ocho pestañas de los ajustes, la lista de atajos y el instalador">
 
 ## Compilarlo tú mismo
 
@@ -137,7 +147,7 @@ Instala [w64devkit](https://github.com/skeeto/w64devkit) (u otro MinGW-w64), añ
 
 ## Licencia
 
-[MIT](../LICENSE)
+[MIT](../LICENSE) — Creado por [acenguyen0210](https://github.com/acenguyen0210/snipping-ocr).
 
 ## Software libre de terceros
 

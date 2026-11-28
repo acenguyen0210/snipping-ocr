@@ -1,4 +1,4 @@
-/* Captist-style screen recorder and post-capture auto-zoom editor. */
+/* Screen recorder and post-capture auto-zoom editor. */
 #pragma once
 #include "common.h"
 #include "config.h"
@@ -51,7 +51,7 @@ typedef struct {
 } RecZoomClip;
 
 typedef struct {
-    int bg;         /* 0 raw, 1..6 Captist mockup gradients/solids */
+    int bg;         /* 0 raw, 1..6 mockup gradients/solids */
     int aspect;     /* 0 native, 1 16:9, 2 9:16, 3 1:1 */
     int padding;    /* 0..16 (%) */
     int corner;     /* 0..24 (px at 1080p scale) */
@@ -96,7 +96,7 @@ void record_shutdown(void);
 /* Helper entry (`--record-launcher`, `--record`, `--record-editor`) */
 int record_helper(int argc, WCHAR **argv);
 
-/* Captist auto-zoom & editor (`src/rec_edit.c`) */
+/* Post-capture auto-zoom & editor (`src/rec_edit.c`) */
 int rec_editor_run(HINSTANCE inst, const WCHAR *session_dir);
 
 /* Shared Media Foundation loader (`src/record.c` -> `src/rec_edit.c`) */

@@ -6,7 +6,7 @@
 
 **Un outil de capture d'écran et d'épinglage minuscule et rapide, dont le cœur est écrit en assembleur**
 
-[![English](https://img.shields.io/badge/English-eaeef2?style=flat-square)](../README.md) [![简体中文](https://img.shields.io/badge/%E7%AE%80%E4%BD%93%E4%B8%AD%E6%96%87-eaeef2?style=flat-square)](README.zh-CN.md) [![繁體中文](https://img.shields.io/badge/%E7%B9%81%E9%AB%94%E4%B8%AD%E6%96%87-eaeef2?style=flat-square)](README.zh-TW.md) [![日本語](https://img.shields.io/badge/%E6%97%A5%E6%9C%AC%E8%AA%9E-eaeef2?style=flat-square)](README.ja.md) [![한국어](https://img.shields.io/badge/%ED%95%9C%EA%B5%AD%EC%96%B4-eaeef2?style=flat-square)](README.ko.md) [![Français](https://img.shields.io/badge/Fran%C3%A7ais-1677e5?style=flat-square)](README.fr.md) [![Deutsch](https://img.shields.io/badge/Deutsch-eaeef2?style=flat-square)](README.de.md) [![Español](https://img.shields.io/badge/Espa%C3%B1ol-eaeef2?style=flat-square)](README.es.md)
+[![English](https://img.shields.io/badge/English-eaeef2?style=flat-square)](../README.md) [![Tiếng Việt](https://img.shields.io/badge/Ti%E1%BA%BFng%20Vi%E1%BB%87t-eaeef2?style=flat-square)](README.vi.md) [![简体中文](https://img.shields.io/badge/%E7%AE%80%E4%BD%93%E4%B8%AD%E6%96%87-eaeef2?style=flat-square)](README.zh-CN.md) [![繁體中文](https://img.shields.io/badge/%E7%B9%81%E9%AB%94%E4%B8%AD%E6%96%87-eaeef2?style=flat-square)](README.zh-TW.md) [![日本語](https://img.shields.io/badge/%E6%97%A5%E6%9C%AC%E8%AA%9E-eaeef2?style=flat-square)](README.ja.md) [![한국어](https://img.shields.io/badge/%ED%95%9C%EA%B5%AD%EC%96%B4-eaeef2?style=flat-square)](README.ko.md) [![Français](https://img.shields.io/badge/Fran%C3%A7ais-1677e5?style=flat-square)](README.fr.md) [![Deutsch](https://img.shields.io/badge/Deutsch-eaeef2?style=flat-square)](README.de.md) [![Español](https://img.shields.io/badge/Espa%C3%B1ol-eaeef2?style=flat-square)](README.es.md)
 
 [![version](https://img.shields.io/github/v/tag/acenguyen0210/snipping-ocr?sort=date&label=version&style=flat-square&color=1677e5)](https://github.com/acenguyen0210/snipping-ocr/releases) [![système](https://img.shields.io/badge/syst%C3%A8me-Windows%2010%20%2F%2011-3b82f6?style=flat-square)](#télécharger) [![licence](https://img.shields.io/badge/licence-MIT-3b82f6?style=flat-square)](../LICENSE)
 
@@ -19,19 +19,25 @@
 <img src="../pics/demo-ocr.png" alt="Lire le texte de la sélection ; un tableau garde ses colonnes" width="66%">
 <br>
 <img src="../pics/demo-long.png" alt="Faites défiler une page : elle devient une seule longue capture" width="66%">
+<br>
+<img src="../pics/demo-translate.png" alt="Traduisez instantanément le texte sélectionné (popup et fenêtre 2 volets style QTranslate)" width="66%">
+<br>
+<img src="../pics/demo-record.png" alt="Enregistrez l'écran en MP4 (H.264/AAC) avec zoom automatique sur les clics et éditeur vidéo" width="66%">
 
 </div>
 
 ## Points forts
 
 - **Rapide** : appuyez sur F1 et la capture est là, plus vite qu'avec 99 % des outils de capture
-- **Léger** : environ 320 Ko, rien d'autre à installer ; le cœur de la capture et du dessin est écrit en assembleur
-- **Épingles** : épinglez une capture au-dessus de toutes les fenêtres pour la garder sous les yeux pendant que vous travaillez
+- **Léger** : environ 520 Ko, rien d'autre à installer ; le cœur de la capture et du dessin est écrit en assembleur
+- **Épingles** : épinglez une capture ou traduction au-dessus de toutes les fenêtres pour la garder sous les yeux
 - **Complet** : captures, épingles, flèches, texte, mosaïque, projecteur, loupe : tout y est
+- **Traduction instantanée (style QTranslate)** : sélectionnez du texte (`Ctrl+Q` ou double Ctrl) pour traduire en popup (phonétique, dictionnaire, remplacement `Ctrl+R`) ou utilisez la fenêtre 2 volets (`Ctrl+Shift+Q`) avec lecture vocale (TTS)
 - **Reconnaissance de texte** : lit le texte d'une capture, tableaux compris ; un module facultatif qui fonctionne entièrement sur votre ordinateur
 - **Captures défilantes** : faites défiler une page, elle est assemblée au fur et à mesure
+- **Capture vidéo & éditeur** : enregistrez une zone, fenêtre ou plein écran avec son système et micro en MP4 (H.264/AAC), zoom automatique sur les clics, flou de mouvement, ondes de clic, raccourcis clavier et export avec fond dégradé
 - **Propre** : sans publicité, open source, sans journaux, sans collecte de données
-- **Multilingue** : 8 langues ; suit celle de Windows, sauf si vous en choisissez une
+- **Multilingue** : 9 langues ; au choix ou selon Windows
 
 ## Télécharger
 
@@ -47,11 +53,15 @@ Il existe aussi deux versions portables, sans installation : `sniplite_<version>
 | Touche | Action |
 | --- | --- |
 | **F1** | Capturer |
+| **F2** | Enregistreur vidéo / arrêter l'enregistrement |
 | **Shift+F1** | Capture rapide : l'écran où se trouve la souris, directement dans un fichier (dossier à choisir dans les préférences) |
 | **F3** | Épingler à l'écran l'image ou le texte copié |
 | **Shift+F3** | Masquer / afficher toutes les épingles |
 | **F4** | Capturer et lire le texte (avec le module de reconnaissance de texte) |
 | **Shift+F4** | Capturer et copier le texte |
+| **Ctrl+Q** / **Double Ctrl** | Traduire la sélection (Popup) |
+| **Ctrl+Shift+Q** | Ouvrir le traducteur à 2 volets |
+| **Ctrl+R** | Enregistrer la zone sélectionnée en vidéo |
 | **Enter** | Copier la capture |
 | **Ctrl+S** | Enregistrer la capture |
 | **Ctrl+T** | Épingler la capture à l'écran |
@@ -129,7 +139,7 @@ Oui. Lancez `sniplite help` pour la découvrir.
 
 ## Préférences
 
-<img src="../pics/ui/fr.png" alt="Les six onglets des préférences, la liste des raccourcis et l'installeur">
+<img src="../pics/ui/fr.png" alt="Les huit onglets des préférences, la liste des raccourcis et l'installeur">
 
 ## Le compiler soi-même
 
@@ -137,7 +147,7 @@ Installez [w64devkit](https://github.com/skeeto/w64devkit) (ou un autre MinGW-w6
 
 ## Licence
 
-[MIT](../LICENSE)
+[MIT](../LICENSE) — Créé par [acenguyen0210](https://github.com/acenguyen0210/snipping-ocr).
 
 ## Logiciels libres tiers
 
