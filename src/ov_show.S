@@ -1064,6 +1064,9 @@ FUNC finish
 .Lfi_notlong:
         cmp ebx, ACT_RECORD
         jne .Lfi_picture
+        mov rcx, qword ptr OV(OV_HWND)
+        xor edx, edx
+        API ShowWindow
         call record_begin_from_overlay  /* screen recording of the selection (record.c) */
         jmp .Lfi_cancel
 .Lfi_picture:

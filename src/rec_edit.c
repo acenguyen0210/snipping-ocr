@@ -443,7 +443,7 @@ static RECT compute_card_rect(int dst_w, int dst_h, int src_w, int src_h, const 
     return (RECT){cx, cy, cx + cw, cy + ch};
 }
 
-static void compute_canvas_size(int max_w, int max_h, int src_w, int src_h, const RecStyle *st, int *ow, int *oh)
+static void compute_canvas_size(int max_w, int max_h, int src_w, int src_h, const RecStyle *st, bool align16, int *ow, int *oh)
 {
     int tw = src_w, th = src_h;
     if (st->aspect == 1) { tw = 16; th = 9; }
@@ -457,8 +457,10 @@ static void compute_canvas_size(int max_w, int max_h, int src_w, int src_h, cons
         w = max_w;
         h = (int)((int64_t)max_w * th / MAXI(1, tw));
     }
-    *ow = MAXI(64, w & ~1);
-    *oh = MAXI(64, h & ~1);
+    w = align16 ? ((w + 8) & ~15) : (w & ~1);
+    h = h & ~1;
+    *ow = MAXI(64, w);
+    *oh = MAXI(64, h);
 }
 
 static void bg_cache_ensure(BgCache *bc, int dst_w, int dst_h, int src_w, int src_h, const RecStyle *st)
@@ -536,6 +538,8 @@ static inline uint32_t sample_bilinear(const uint32_t *src, int sw, int sh, int 
     if (x < 0) x = 0; else if (x >= sw - 1) x = sw - 2;
     if (y < 0) y = 0; else if (y >= sh - 1) y = sh - 2;
     int wx = (fx16 >> 8) & 255, wy = (fy16 >> 8) & 255;
+    if (wx == 0 && wy == 0)
+        return src[(size_t)y * sw + x];
     int iwx = 256 - wx, iwy = 256 - wy;
 
     const uint32_t *r0 = src + (size_t)y * sw + x;
@@ -546,6 +550,18 @@ static inline uint32_t sample_bilinear(const uint32_t *src, int sw, int sh, int 
     int r = (((p00 >> 16) & 255) * w00 + ((p10 >> 16) & 255) * w10 + ((p01 >> 16) & 255) * w01 + ((p11 >> 16) & 255) * w11) >> 8;
     int g = (((p00 >> 8) & 255) * w00 + ((p10 >> 8) & 255) * w10 + ((p01 >> 8) & 255) * w01 + ((p11 >> 8) & 255) * w11) >> 8;
     int b = ((p00 & 255) * w00 + (p10 & 255) * w10 + (p01 & 255) * w01 + (p11 & 255) * w11) >> 8;
+    return (uint32_t)((r << 16) | (g << 8) | b);
+}
+
+static inline uint32_t sample_supersample(const uint32_t *src, int sw, int sh, int fx16, int fy16, int qx16, int qy16)
+{
+    uint32_t c0 = sample_bilinear(src, sw, sh, fx16 - qx16, fy16 - qy16);
+    uint32_t c1 = sample_bilinear(src, sw, sh, fx16 + qx16, fy16 - qy16);
+    uint32_t c2 = sample_bilinear(src, sw, sh, fx16 - qx16, fy16 + qy16);
+    uint32_t c3 = sample_bilinear(src, sw, sh, fx16 + qx16, fy16 + qy16);
+    int r = (((c0 >> 16) & 255) + ((c1 >> 16) & 255) + ((c2 >> 16) & 255) + ((c3 >> 16) & 255) + 2) >> 2;
+    int g = (((c0 >> 8) & 255) + ((c1 >> 8) & 255) + ((c2 >> 8) & 255) + ((c3 >> 8) & 255) + 2) >> 2;
+    int b = ((c0 & 255) + (c1 & 255) + (c2 & 255) + (c3 & 255) + 2) >> 2;
     return (uint32_t)((r << 16) | (g << 8) | b);
 }
 
@@ -613,8 +629,8 @@ static void rec_compose_frame(const uint32_t *src, int src_w, int src_h, Img *ds
 
     int step_x16 = (int)(sw * 65536.0f / (float)cw);
     int step_y16 = (int)(sh * 65536.0f / (float)ch);
-    int start_x16 = (int)(sx0 * 65536.0f) + step_x16 / 2;
-    int start_y16 = (int)(sy0 * 65536.0f) + step_y16 / 2;
+    int start_x16 = (int)((sx0 + (sw / (float)cw - 1.0f) * 0.5f) * 65536.0f);
+    int start_y16 = (int)((sy0 + (sh / (float)ch - 1.0f) * 0.5f) * 65536.0f);
 
     int mb_dx = 0, mb_dy = 0;
     bool do_blur = st.blur && (rec_fabsf(cam.vx) + rec_fabsf(cam.vy)) > 0.12f;
@@ -622,6 +638,8 @@ static void rec_compose_frame(const uint32_t *src, int src_w, int src_h, Img *ds
         mb_dx = (int)(cam.vx * (float)src_w * 0.012f * 65536.0f);
         mb_dy = (int)(cam.vy * (float)src_h * 0.012f * 65536.0f);
     }
+    bool down_ss = !do_blur && (step_x16 > 80000 || step_y16 > 80000);
+    int qx16 = step_x16 >> 2, qy16 = step_y16 >> 2;
 
     int rad = st.bg > 0 ? MINI(st.corner * MINI(cw, ch) / 720, MINI(cw, ch) / 4) : 0;
 
@@ -633,7 +651,8 @@ static void rec_compose_frame(const uint32_t *src, int src_w, int src_h, Img *ds
 
         int fx16 = start_x16;
         for (int px = 0; px < cw; px++, fx16 += step_x16) {
-            uint32_t c = sample_bilinear(src, src_w, src_h, fx16, fy16);
+            uint32_t c = down_ss ? sample_supersample(src, src_w, src_h, fx16, fy16, qx16, qy16)
+                                 : sample_bilinear(src, src_w, src_h, fx16, fy16);
             if (do_blur) {
                 uint32_t c_a = sample_bilinear(src, src_w, src_h, fx16 - mb_dx, fy16 - mb_dy);
                 uint32_t c_b = sample_bilinear(src, src_w, src_h, fx16 + mb_dx, fy16 + mb_dy);
@@ -733,24 +752,48 @@ static void rec_compose_frame(const uint32_t *src, int src_w, int src_h, Img *ds
 
 /* ---- SourceReader Video Decoding --------------------------------------------------- */
 
+static inline uint8_t rec_clip_u8(int v) { return (uint8_t)(v < 0 ? 0 : v > 255 ? 255 : v); }
+
+static void nv12_to_bgra(const uint8_t *yp, const uint8_t *uvp, int pitch, int w, int h, uint32_t *dst)
+{
+    bool bt709 = (w >= 1280 || h >= 720);
+    for (int y = 0; y < h; y++) {
+        const uint8_t *yr = yp + (size_t)y * pitch;
+        const uint8_t *uv = uvp + (size_t)(y >> 1) * pitch;
+        uint32_t *out = dst + (size_t)y * w;
+        for (int x = 0; x < w; x += 2) {
+            int U = (int)uv[x] - 128;
+            int V = (int)uv[x + 1] - 128;
+            int r_uv = bt709 ? ((459 * V + 128) >> 8) : ((409 * V + 128) >> 8);
+            int g_uv = bt709 ? ((-54 * U - 136 * V + 128) >> 8) : ((-100 * U - 208 * V + 128) >> 8);
+            int b_uv = bt709 ? ((541 * U + 128) >> 8) : ((516 * U + 128) >> 8);
+            int C0 = 298 * ((int)yr[x] - 16);
+            out[x] = 0xFF000000u |
+                     ((uint32_t)rec_clip_u8((C0 >> 8) + r_uv) << 16) |
+                     ((uint32_t)rec_clip_u8((C0 >> 8) + g_uv) << 8) |
+                     (uint32_t)rec_clip_u8((C0 >> 8) + b_uv);
+            if (x + 1 < w) {
+                int C1 = 298 * ((int)yr[x + 1] - 16);
+                out[x + 1] = 0xFF000000u |
+                             ((uint32_t)rec_clip_u8((C1 >> 8) + r_uv) << 16) |
+                             ((uint32_t)rec_clip_u8((C1 >> 8) + g_uv) << 8) |
+                             (uint32_t)rec_clip_u8((C1 >> 8) + b_uv);
+            }
+        }
+    }
+}
+
 static bool reader_open(IMFSourceReader **out, const WCHAR *mp4, bool with_audio, int src_w, int *out_stride)
 {
-    IMFAttributes *attr = NULL;
-    E.api.MFCreateAttributes(&attr, 2);
-    if (attr) {
-        IMFAttributes_SetUINT32(attr, &MF_SOURCE_READER_ENABLE_VIDEO_PROCESSING, TRUE);
-        IMFAttributes_SetUINT32(attr, &MF_READWRITE_ENABLE_HARDWARE_TRANSFORMS, TRUE);
-    }
-    HRESULT hr = E.api.MFCreateSourceReaderFromURL(mp4, attr, out);
-    if (attr) IMFAttributes_Release(attr);
+    HRESULT hr = E.api.MFCreateSourceReaderFromURL(mp4, NULL, out);
     if (FAILED(hr) || !*out)
         return false;
 
-    int stride = src_w * 4;
+    int stride = src_w;
     IMFMediaType *vt = NULL;
     if (SUCCEEDED(E.api.MFCreateMediaType(&vt)) && vt) {
         IMFMediaType_SetGUID(vt, &MF_MT_MAJOR_TYPE, &MFMediaType_Video);
-        IMFMediaType_SetGUID(vt, &MF_MT_SUBTYPE, &MFVideoFormat_RGB32);
+        IMFMediaType_SetGUID(vt, &MF_MT_SUBTYPE, &MFVideoFormat_NV12);
         hr = IMFSourceReader_SetCurrentMediaType(*out, MF_SOURCE_READER_FIRST_VIDEO_STREAM, NULL, vt);
         IMFMediaType_Release(vt);
         if (FAILED(hr)) {
@@ -786,27 +829,47 @@ static bool reader_open(IMFSourceReader **out, const WCHAR *mp4, bool with_audio
 static bool copy_mf_frame(IMFSample *smp, uint32_t *dst, int w, int h, int stride)
 {
     IMFMediaBuffer *buf = NULL;
-    if (FAILED(IMFSample_ConvertToContiguousBuffer(smp, &buf)) || !buf)
+    if (FAILED(IMFSample_GetBufferByIndex(smp, 0, &buf)) || !buf)
         return false;
-    BYTE *p = NULL;
-    DWORD len = 0;
-    int abs_s = stride < 0 ? -stride : stride;
-    if (abs_s < w * 4)
-        abs_s = w * 4;
     bool ok = false;
-    if (SUCCEEDED(IMFMediaBuffer_Lock(buf, &p, NULL, &len)) && p && len >= (DWORD)((size_t)abs_s * (size_t)h)) {
-        size_t row_bytes = (size_t)w * 4;
-        if (stride == w * 4) {
-            memcpy(dst, p, row_bytes * (size_t)h);
-        } else if (stride > 0) {
-            for (int y = 0; y < h; y++)
-                memcpy((BYTE *)dst + (size_t)y * row_bytes, p + (size_t)y * abs_s, row_bytes);
-        } else {
-            for (int y = 0; y < h; y++)
-                memcpy((BYTE *)dst + (size_t)y * row_bytes, p + (size_t)(h - 1 - y) * abs_s, row_bytes);
+    IMF2DBuffer *b2 = NULL;
+    if (SUCCEEDED(IMFMediaBuffer_QueryInterface(buf, &IID_IMF2DBuffer, (void **)&b2)) && b2) {
+        BYTE *scan = NULL;
+        LONG pitch = 0;
+        if (SUCCEEDED(IMF2DBuffer_Lock2D(b2, &scan, &pitch)) && scan) {
+            DWORD clen = 0;
+            IMFMediaBuffer_GetCurrentLength(buf, &clen);
+            if (pitch >= w) {
+                int uv_rows = clen > 0 ? (int)(clen * 2ULL / (3ULL * (uint64_t)pitch)) : h;
+                if (uv_rows < h) uv_rows = h;
+                const uint8_t *uv0 = scan + (size_t)uv_rows * (size_t)pitch;
+                nv12_to_bgra(scan, uv0, (int)pitch, w, h, dst);
+                ok = true;
+            }
+            IMF2DBuffer_Unlock2D(b2);
         }
-        IMFMediaBuffer_Unlock(buf);
-        ok = true;
+        IMF2DBuffer_Release(b2);
+    }
+    if (!ok) {
+        BYTE *p = NULL;
+        DWORD len = 0;
+        if (SUCCEEDED(IMFMediaBuffer_Lock(buf, &p, NULL, &len)) && p) {
+            int pad_w = (w + 15) & ~15, pad_h = (h + 15) & ~15;
+            int pitch = (stride >= w) ? stride : w;
+            int uv_rows = h;
+            if (len == (DWORD)((size_t)pad_w * pad_h * 3 / 2)) {
+                pitch = pad_w;
+                uv_rows = pad_h;
+            } else if (pitch > 0 && len >= (DWORD)((size_t)pitch * h * 3 / 2)) {
+                int r = (int)(len * 2ULL / (3ULL * (uint64_t)pitch));
+                if (r >= h) uv_rows = r;
+            }
+            if (len >= (DWORD)((size_t)pitch * h)) {
+                nv12_to_bgra(p, p + (size_t)uv_rows * pitch, pitch, w, h, dst);
+                ok = true;
+            }
+            IMFMediaBuffer_Unlock(buf);
+        }
     }
     IMFMediaBuffer_Release(buf);
     return ok;
@@ -870,18 +933,18 @@ static DWORD WINAPI export_thread(void *arg)
     int fps = E.sess.hdr.fps;
     int dst_w = 0, dst_h = 0;
     if (job->qual == 0)
-        compute_canvas_size(1280, 720, src_w, src_h, &E.sess.style, &dst_w, &dst_h);
+        compute_canvas_size(1280, 720, src_w, src_h, &E.sess.style, true, &dst_w, &dst_h);
     else if (job->qual == 1)
-        compute_canvas_size(1920, 1080, src_w, src_h, &E.sess.style, &dst_w, &dst_h);
+        compute_canvas_size(1920, 1080, src_w, src_h, &E.sess.style, true, &dst_w, &dst_h);
     else {
         int mw = MAXI(1920, src_w + src_w * E.sess.style.padding / 40);
         int mh = MAXI(1080, src_h + src_h * E.sess.style.padding / 40);
-        compute_canvas_size(MINI(3840, mw), MINI(2160, mh), src_w, src_h, &E.sess.style, &dst_w, &dst_h);
+        compute_canvas_size(MINI(3840, mw), MINI(2160, mh), src_w, src_h, &E.sess.style, true, &dst_w, &dst_h);
     }
 
     IMFSourceReader *sr = NULL;
     IMFSinkWriter *sw = NULL;
-    int sr_stride = src_w * 4;
+    int sr_stride = src_w;
     bool has_aud = E.sess.hdr.has_audio != 0;
     if (!reader_open(&sr, E.sess.raw_mp4, has_aud, src_w, &sr_stride)) {
         PostMessageW(E.hwnd, WM_APP_EXP_DONE, 0, 0);
@@ -896,6 +959,9 @@ static DWORD WINAPI export_thread(void *arg)
     HRESULT hr = E.api.MFCreateSinkWriterFromURL(job->out_path, NULL, attr, &sw);
     if (attr) IMFAttributes_Release(attr);
     if (FAILED(hr) || !sw) {
+        hr = E.api.MFCreateSinkWriterFromURL(job->out_path, NULL, NULL, &sw);
+    }
+    if (FAILED(hr) || !sw) {
         IMFSourceReader_Release(sr);
         PostMessageW(E.hwnd, WM_APP_EXP_DONE, 0, 0);
         mem_free(job);
@@ -907,17 +973,22 @@ static DWORD WINAPI export_thread(void *arg)
     IMFMediaType *vout = NULL, *vin = NULL;
     E.api.MFCreateMediaType(&vout);
     E.api.MFCreateMediaType(&vin);
-    int64_t br64 = (int64_t)dst_w * dst_h * fps / 4;
-    UINT32 bitrate = (UINT32)CLAMPI(br64, 5000000, 32000000);
+    int64_t br64 = (int64_t)dst_w * dst_h * fps / 2;
+    UINT32 bitrate = (UINT32)CLAMPI(br64, 8000000, 48000000);
     IMFMediaType_SetGUID(vout, &MF_MT_MAJOR_TYPE, &MFMediaType_Video);
     IMFMediaType_SetGUID(vout, &MF_MT_SUBTYPE, &MFVideoFormat_H264);
     IMFMediaType_SetUINT32(vout, &MF_MT_AVG_BITRATE, bitrate);
     IMFMediaType_SetUINT32(vout, &MF_MT_INTERLACE_MODE, MFVideoInterlace_Progressive);
     IMFMediaType_SetUINT32(vout, &MF_MT_MAX_KEYFRAME_SPACING, (UINT32)fps);
+    IMFMediaType_SetUINT32(vout, &MF_MT_MPEG2_PROFILE, 100);
     IMFMediaType_SetUINT64(vout, &MF_MT_FRAME_SIZE, ((UINT64)(UINT32)dst_w << 32) | (UINT32)dst_h);
     IMFMediaType_SetUINT64(vout, &MF_MT_FRAME_RATE, ((UINT64)(UINT32)fps << 32) | 1);
     IMFMediaType_SetUINT64(vout, &MF_MT_PIXEL_ASPECT_RATIO, ((UINT64)1 << 32) | 1);
     hr = IMFSinkWriter_AddStream(sw, vout, &vstream);
+    if (FAILED(hr)) {
+        IMFMediaType_DeleteItem(vout, &MF_MT_MPEG2_PROFILE);
+        hr = IMFSinkWriter_AddStream(sw, vout, &vstream);
+    }
     IMFMediaType_Release(vout);
 
     IMFMediaType_SetGUID(vin, &MF_MT_MAJOR_TYPE, &MFMediaType_Video);
@@ -1088,7 +1159,7 @@ static void render_preview(void)
     if (rc.right < 32 || rc.bottom < 32)
         return;
     int cw = 0, ch = 0;
-    compute_canvas_size(rc.right - epx(16), rc.bottom - epx(16), E.src_w, E.src_h, &E.sess.style, &cw, &ch);
+    compute_canvas_size(rc.right - epx(16), rc.bottom - epx(16), E.src_w, E.src_h, &E.sess.style, false, &cw, &ch);
     if (E.prev_img.w != cw || E.prev_img.h != ch) {
         img_destroy(&E.prev_img);
         img_create(&E.prev_img, cw, ch);

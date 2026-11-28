@@ -372,6 +372,7 @@ static void launch_start(void)
     }
     if (LNC.mode == 0) {
         DestroyWindow(LNC.dlg);
+        Sleep(140); /* let launcher window vanish before overlay snapshot */
         WCHAR *av[1] = {L"_recpick"};
         Str r = {0};
         ipc_call(d, 1, av, &r);
@@ -965,6 +966,16 @@ static int wasapi_read_48k(WasapiIn *w, float *out, int max_frames, bool discard
                         const int16_t *sp = (const int16_t *)data + si * w->ch;
                         fl = (float)sp[0] / 32768.0f;
                         fr = (float)(w->ch > 1 ? sp[1] : sp[0]) / 32768.0f;
+                    } else if (!w->is_float && w->bits == 32) {
+                        const int32_t *ip = (const int32_t *)data + si * w->ch;
+                        fl = (float)ip[0] / 2147483648.0f;
+                        fr = (float)(w->ch > 1 ? ip[1] : ip[0]) / 2147483648.0f;
+                    } else if (!w->is_float && w->bits == 24) {
+                        const uint8_t *bp = data + si * w->ch * 3;
+                        int32_t v0 = ((int32_t)(int8_t)bp[2] << 16) | ((int32_t)bp[1] << 8) | bp[0];
+                        int32_t v1 = w->ch > 1 ? (((int32_t)(int8_t)bp[5] << 16) | ((int32_t)bp[4] << 8) | bp[3]) : v0;
+                        fl = (float)v0 / 8388608.0f;
+                        fr = (float)v1 / 8388608.0f;
                     }
                 }
                 out[(written + i) * 2 + 0] = fl;
@@ -1377,12 +1388,13 @@ static bool write_meta_file(uint32_t duration_ms)
     return ok;
 }
 
-static bool setup_sink_writer(void)
+static bool try_setup_sink_writer(bool hw_xform)
 {
+    R.sw = NULL;
     IMFAttributes *attr = NULL;
     R.api.MFCreateAttributes(&attr, 1);
     if (attr)
-        IMFAttributes_SetUINT32(attr, &MF_READWRITE_ENABLE_HARDWARE_TRANSFORMS, TRUE);
+        IMFAttributes_SetUINT32(attr, &MF_READWRITE_ENABLE_HARDWARE_TRANSFORMS, hw_xform ? TRUE : FALSE);
     HRESULT hr = R.api.MFCreateSinkWriterFromURL(R.raw_mp4, NULL, attr, &R.sw);
     if (attr)
         IMFAttributes_Release(attr);
@@ -1390,24 +1402,37 @@ static bool setup_sink_writer(void)
         return false;
 
     IMFMediaType *vout = NULL, *vin = NULL;
-    if (FAILED(R.api.MFCreateMediaType(&vout)) || FAILED(R.api.MFCreateMediaType(&vin)))
+    if (FAILED(R.api.MFCreateMediaType(&vout)) || FAILED(R.api.MFCreateMediaType(&vin))) {
+        if (vout) IMFMediaType_Release(vout);
+        if (vin) IMFMediaType_Release(vin);
+        IMFSinkWriter_Release(R.sw);
+        R.sw = NULL;
         return false;
+    }
 
-    int64_t br64 = (int64_t)R.w * R.h * R.fps / 4;
-    UINT32 bitrate = (UINT32)CLAMPI(br64, 4000000, 28000000);
+    int64_t br64 = (int64_t)R.w * R.h * R.fps / 2;
+    UINT32 bitrate = (UINT32)CLAMPI(br64, 8000000, 45000000);
     IMFMediaType_SetGUID(vout, &MF_MT_MAJOR_TYPE, &MFMediaType_Video);
     IMFMediaType_SetGUID(vout, &MF_MT_SUBTYPE, &MFVideoFormat_H264);
     IMFMediaType_SetUINT32(vout, &MF_MT_AVG_BITRATE, bitrate);
     IMFMediaType_SetUINT32(vout, &MF_MT_INTERLACE_MODE, MFVideoInterlace_Progressive);
     IMFMediaType_SetUINT32(vout, &MF_MT_MAX_KEYFRAME_SPACING, (UINT32)R.fps);
+    IMFMediaType_SetUINT32(vout, &MF_MT_MPEG2_PROFILE, 100); /* H.264 High Profile for crisp UI text */
     IMFMediaType_SetUINT64(vout, &MF_MT_FRAME_SIZE, ((UINT64)(UINT32)R.w << 32) | (UINT32)R.h);
     IMFMediaType_SetUINT64(vout, &MF_MT_FRAME_RATE, ((UINT64)(UINT32)R.fps << 32) | 1);
     IMFMediaType_SetUINT64(vout, &MF_MT_PIXEL_ASPECT_RATIO, ((UINT64)1 << 32) | 1);
 
     hr = IMFSinkWriter_AddStream(R.sw, vout, &R.vid_stream);
+    if (FAILED(hr)) {
+        /* Fallback without explicit High Profile if driver rejects */
+        IMFMediaType_DeleteItem(vout, &MF_MT_MPEG2_PROFILE);
+        hr = IMFSinkWriter_AddStream(R.sw, vout, &R.vid_stream);
+    }
     IMFMediaType_Release(vout);
     if (FAILED(hr)) {
         IMFMediaType_Release(vin);
+        IMFSinkWriter_Release(R.sw);
+        R.sw = NULL;
         return false;
     }
 
@@ -1420,8 +1445,11 @@ static bool setup_sink_writer(void)
     IMFMediaType_SetUINT32(vin, &MF_MT_DEFAULT_STRIDE, (UINT32)(R.w * 4));
     hr = IMFSinkWriter_SetInputMediaType(R.sw, R.vid_stream, vin, NULL);
     IMFMediaType_Release(vin);
-    if (FAILED(hr))
+    if (FAILED(hr)) {
+        IMFSinkWriter_Release(R.sw);
+        R.sw = NULL;
         return false;
+    }
 
     if (R.has_audio) {
         IMFMediaType *aout = NULL, *ain = NULL;
@@ -1453,7 +1481,20 @@ static bool setup_sink_writer(void)
         }
     }
 
-    return SUCCEEDED(IMFSinkWriter_BeginWriting(R.sw));
+    if (FAILED(IMFSinkWriter_BeginWriting(R.sw))) {
+        IMFSinkWriter_Release(R.sw);
+        R.sw = NULL;
+        DeleteFileW(R.raw_mp4);
+        return false;
+    }
+    return true;
+}
+
+static bool setup_sink_writer(void)
+{
+    if (try_setup_sink_writer(true))
+        return true;
+    return try_setup_sink_writer(false);
 }
 
 static int parse_int_arg(const WCHAR *s, int def)
