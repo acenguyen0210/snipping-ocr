@@ -1,0 +1,252 @@
+#pragma code_page(65001)
+#include <windows.h>
+#include "resource.h"
+
+#ifdef SNIPLITE_CLI
+1 RT_MANIFEST "cli.manifest"
+#define FILE_DESC "sniplite command line"
+#define FILE_NAME "sniplite.com"
+#else
+1 RT_MANIFEST "sniplite.manifest"
+#define FILE_DESC "sniplite screenshot and translate tool"
+#define FILE_NAME "sniplite.exe"
+
+IDI_APP ICON "sniplite.ico"
+IDB_DONATE_QR BITMAP "donate-qr.bmp"
+
+/* The dialogs give the places and sizes only. Every text is set when a dialog opens,
+ * from src/lang_text.h, and the font named here is replaced by the font of the
+ * language in use (src/lang.c). Controls are wide and tall enough for the longest
+ * language (including Vietnamese). */
+
+/* Preferences: compact window, tabs on top, one page per area. */
+IDD_SETTINGS DIALOGEX 0, 0, 276, 240
+STYLE DS_SHELLFONT | DS_MODALFRAME | DS_CENTER | WS_POPUP | WS_CAPTION | WS_SYSMENU
+EXSTYLE WS_EX_APPWINDOW
+CAPTION "sniplite"
+FONT 9, "Microsoft YaHei UI", 400, 0, 0x86
+BEGIN
+    CONTROL         "", IDC_TABS, "SysTabControl32", WS_TABSTOP, 6, 6, 264, 228
+END
+
+IDD_PAGE_GENERAL DIALOGEX 0, 0, 258, 206
+STYLE DS_SHELLFONT | DS_CONTROL | WS_CHILD
+FONT 9, "Microsoft YaHei UI", 400, 0, 0x86
+BEGIN
+    AUTOCHECKBOX    "", IDC_AUTOSTART, 8, 8, 242, 12, WS_TABSTOP
+    AUTOCHECKBOX    "", IDC_TRAY, 8, 22, 242, 12, WS_TABSTOP
+    AUTOCHECKBOX    "", IDC_PIN_TOP, 8, 36, 242, 12, WS_TABSTOP
+    AUTOCHECKBOX    "", IDC_PIN_TEXT, 8, 50, 242, 12, WS_TABSTOP
+    LTEXT           "", IDC_LANG_LABEL, 8, 71, 86, 10
+    COMBOBOX        IDC_LANG, 96, 69, 154, 150, CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
+    LTEXT           "", IDC_THEME_LABEL, 8, 88, 86, 10
+    COMBOBOX        IDC_THEME, 96, 86, 154, 80, CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
+    GROUPBOX        "", IDC_INI_GROUP, 8, 106, 242, 50
+    LTEXT           "", IDC_PATH_LABEL, 16, 120, 42, 10
+    EDITTEXT        IDC_INI_PATH, 60, 118, 182, 13, ES_AUTOHSCROLL | ES_READONLY
+    PUSHBUTTON      "", IDC_OPEN_DIR, 16, 136, 94, 15
+    PUSHBUTTON      "", IDC_OPEN_INI, 184, 136, 58, 15
+    CONTROL         "", IDC_HELPBTN, "Button", BS_OWNERDRAW | WS_TABSTOP, 8, 186, 13, 13
+    PUSHBUTTON      "", IDC_DEFAULTS, 174, 185, 76, 15
+END
+
+IDD_PAGE_CAPTURE DIALOGEX 0, 0, 258, 206
+STYLE DS_SHELLFONT | DS_CONTROL | WS_CHILD
+FONT 9, "Microsoft YaHei UI", 400, 0, 0x86
+BEGIN
+    LTEXT           "", IDC_MODE_LABEL, 8, 10, 56, 10
+    AUTORADIOBUTTON "", IDC_DXGI, 66, 9, 88, 12, WS_GROUP | WS_TABSTOP
+    AUTORADIOBUTTON "", IDC_GDI, 156, 9, 96, 12
+    AUTOCHECKBOX    "", IDC_EXIT_ASK, 8, 32, 242, 12, WS_TABSTOP
+    AUTOCHECKBOX    "", IDC_ALSO_SAVE, 8, 46, 242, 12, WS_TABSTOP
+    LTEXT           "", IDC_DETECT_LABEL, 8, 68, 86, 10
+    COMBOBOX        IDC_DETECT, 96, 66, 154, 60, CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
+    CONTROL         "", -1, "Static", SS_ETCHEDHORZ, 8, 88, 242, 1
+    LTEXT           "", IDC_SAVE_LABEL, 8, 96, 174, 10
+    EDITTEXT        IDC_SAVE_DIR, 8, 108, 182, 13, ES_AUTOHSCROLL | ES_READONLY
+    PUSHBUTTON      "", IDC_SAVE_PICK, 194, 107, 56, 15
+    LTEXT           "", IDC_NAME_LABEL, 8, 132, 86, 10
+    COMBOBOX        IDC_NAME, 96, 130, 154, 120, CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
+    PUSHBUTTON      "", IDC_DEFAULTS, 174, 185, 76, 15
+END
+
+IDD_PAGE_HOTKEYS DIALOGEX 0, 0, 258, 206
+STYLE DS_SHELLFONT | DS_CONTROL | WS_CHILD
+FONT 9, "Microsoft YaHei UI", 400, 0, 0x86
+BEGIN
+    LTEXT           "", IDC_HK_LABEL1, 8, 9, 88, 10
+    CONTROL         "", IDC_HK_FIELD1, "sniplite.hotkey", WS_TABSTOP, 98, 6, 118, 13
+    CONTROL         "", IDC_HK_CLEAR1, "Button", BS_OWNERDRAW | WS_TABSTOP, 220, 7, 12, 12
+    CONTROL         "", IDC_HK_STATE1, "Static", SS_OWNERDRAW, 236, 7, 12, 12
+    LTEXT           "", IDC_HK_LABEL2, 8, 24, 88, 10
+    CONTROL         "", IDC_HK_FIELD2, "sniplite.hotkey", WS_TABSTOP, 98, 21, 118, 13
+    CONTROL         "", IDC_HK_CLEAR2, "Button", BS_OWNERDRAW | WS_TABSTOP, 220, 22, 12, 12
+    CONTROL         "", IDC_HK_STATE2, "Static", SS_OWNERDRAW, 236, 22, 12, 12
+    LTEXT           "", IDC_HK_LABEL3, 8, 39, 88, 10
+    CONTROL         "", IDC_HK_FIELD3, "sniplite.hotkey", WS_TABSTOP, 98, 36, 118, 13
+    CONTROL         "", IDC_HK_CLEAR3, "Button", BS_OWNERDRAW | WS_TABSTOP, 220, 37, 12, 12
+    CONTROL         "", IDC_HK_STATE3, "Static", SS_OWNERDRAW, 236, 37, 12, 12
+    LTEXT           "", IDC_HK_LABEL4, 8, 54, 88, 10
+    CONTROL         "", IDC_HK_FIELD4, "sniplite.hotkey", WS_TABSTOP, 98, 51, 118, 13
+    CONTROL         "", IDC_HK_CLEAR4, "Button", BS_OWNERDRAW | WS_TABSTOP, 220, 52, 12, 12
+    CONTROL         "", IDC_HK_STATE4, "Static", SS_OWNERDRAW, 236, 52, 12, 12
+    LTEXT           "", IDC_HK_LABEL5, 8, 69, 88, 10
+    CONTROL         "", IDC_HK_FIELD5, "sniplite.hotkey", WS_TABSTOP, 98, 66, 118, 13
+    CONTROL         "", IDC_HK_CLEAR5, "Button", BS_OWNERDRAW | WS_TABSTOP, 220, 67, 12, 12
+    CONTROL         "", IDC_HK_STATE5, "Static", SS_OWNERDRAW, 236, 67, 12, 12
+    LTEXT           "", IDC_HK_LABEL6, 8, 84, 88, 10
+    CONTROL         "", IDC_HK_FIELD6, "sniplite.hotkey", WS_TABSTOP, 98, 81, 118, 13
+    CONTROL         "", IDC_HK_CLEAR6, "Button", BS_OWNERDRAW | WS_TABSTOP, 220, 82, 12, 12
+    CONTROL         "", IDC_HK_STATE6, "Static", SS_OWNERDRAW, 236, 82, 12, 12
+    LTEXT           "", IDC_HK_LABEL7, 8, 99, 88, 10
+    CONTROL         "", IDC_HK_FIELD7, "sniplite.hotkey", WS_TABSTOP, 98, 96, 118, 13
+    CONTROL         "", IDC_HK_CLEAR7, "Button", BS_OWNERDRAW | WS_TABSTOP, 220, 97, 12, 12
+    CONTROL         "", IDC_HK_STATE7, "Static", SS_OWNERDRAW, 236, 97, 12, 12
+    LTEXT           "", IDC_HK_LABEL8, 8, 114, 88, 10
+    CONTROL         "", IDC_HK_FIELD8, "sniplite.hotkey", WS_TABSTOP, 98, 111, 118, 13
+    CONTROL         "", IDC_HK_CLEAR8, "Button", BS_OWNERDRAW | WS_TABSTOP, 220, 112, 12, 12
+    CONTROL         "", IDC_HK_STATE8, "Static", SS_OWNERDRAW, 236, 112, 12, 12
+    LTEXT           "", IDC_HINT, 8, 128, 242, 17
+    AUTOCHECKBOX    "", IDC_HK_FULLSCREEN, 8, 148, 242, 12, WS_TABSTOP
+    LTEXT           "", IDC_HK_APPS_LABEL, 8, 166, 162, 10
+    PUSHBUTTON      "", IDC_HK_APPS, 174, 163, 76, 15
+    PUSHBUTTON      "", IDC_BUILTIN, 8, 185, 86, 15
+    PUSHBUTTON      "", IDC_DEFAULTS, 174, 185, 76, 15
+END
+
+IDD_PAGE_TRANSLATE DIALOGEX 0, 0, 258, 206
+STYLE DS_SHELLFONT | DS_CONTROL | WS_CHILD
+FONT 9, "Microsoft YaHei UI", 400, 0, 0x86
+BEGIN
+    LTEXT           "", IDC_TR_SVC_LABEL, 8, 10, 88, 10
+    COMBOBOX        IDC_TR_SVC, 98, 8, 152, 80, CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
+    LTEXT           "", IDC_TR_SRC_LABEL, 8, 28, 88, 10
+    COMBOBOX        IDC_TR_SRC, 98, 26, 152, 140, CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
+    LTEXT           "", IDC_TR_DST_LABEL, 8, 46, 88, 10
+    COMBOBOX        IDC_TR_DST, 98, 44, 152, 140, CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
+    LTEXT           "", IDC_TR_ALT_LABEL, 8, 64, 88, 10
+    COMBOBOX        IDC_TR_ALT, 98, 62, 152, 140, CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
+    AUTOCHECKBOX    "", IDC_TR_DCTRL, 8, 84, 242, 12, WS_TABSTOP
+    AUTOCHECKBOX    "", IDC_TR_MOUSE, 8, 99, 242, 12, WS_TABSTOP
+    AUTOCHECKBOX    "", IDC_TR_INSTANT, 8, 114, 242, 12, WS_TABSTOP
+    AUTOCHECKBOX    "", IDC_TR_PIN_POPUP, 8, 129, 242, 12, WS_TABSTOP
+    LTEXT           "", IDC_HINT, 8, 147, 242, 34
+    PUSHBUTTON      "", IDC_DEFAULTS, 174, 185, 76, 15
+END
+
+/* Asked before a capture with a selection is left: where the mouse is. */
+IDD_LEAVE DIALOGEX 0, 0, 188, 66
+STYLE DS_SHELLFONT | DS_MODALFRAME | DS_CENTERMOUSE | WS_POPUP | WS_CAPTION | WS_SYSMENU
+CAPTION "sniplite"
+FONT 9, "Microsoft YaHei UI", 400, 0, 0x86
+BEGIN
+    LTEXT           "", IDC_L_TEXT, 10, 10, 168, 10
+    AUTOCHECKBOX    "", IDC_L_ASK, 10, 26, 168, 12, WS_TABSTOP
+    DEFPUSHBUTTON   "", IDOK, 66, 44, 54, 15
+    PUSHBUTTON      "", IDCANCEL, 124, 44, 54, 15
+END
+
+IDD_SHORTCUTS DIALOGEX 0, 0, 272, 266
+STYLE DS_SHELLFONT | DS_MODALFRAME | DS_CENTER | WS_POPUP | WS_CAPTION | WS_SYSMENU
+EXSTYLE WS_EX_APPWINDOW
+CAPTION "sniplite"
+FONT 9, "Microsoft YaHei UI", 400, 0, 0x86
+BEGIN
+    CONTROL         "", IDC_LIST, "SysListView32", LVS_REPORT | LVS_SINGLESEL | LVS_NOCOLUMNHEADER | WS_BORDER | WS_TABSTOP, 7, 7, 258, 232
+    DEFPUSHBUTTON   "", IDOK, 204, 245, 61, 15
+END
+
+IDD_APPS DIALOGEX 0, 0, 268, 170
+STYLE DS_SHELLFONT | DS_MODALFRAME | DS_CENTER | WS_POPUP | WS_CAPTION | WS_SYSMENU
+CAPTION "sniplite"
+FONT 9, "Microsoft YaHei UI", 400, 0, 0x86
+BEGIN
+    CONTROL         "", IDC_LIST, "SysListView32", LVS_REPORT | LVS_SINGLESEL | LVS_SHOWSELALWAYS | LVS_NOCOLUMNHEADER |
+                    LVS_EDITLABELS | WS_BORDER | WS_TABSTOP, 7, 7, 176, 134
+    PUSHBUTTON      "", IDC_APPS_NEW, 190, 7, 71, 15
+    PUSHBUTTON      "", IDC_APPS_EDIT, 190, 26, 71, 15
+    PUSHBUTTON      "", IDC_APPS_BROWSE, 190, 45, 71, 15
+    PUSHBUTTON      "", IDC_APPS_DELETE, 190, 64, 71, 15
+    PUSHBUTTON      "", IDC_APPS_TEXT, 190, 126, 71, 15
+    DEFPUSHBUTTON   "", IDOK, 114, 148, 71, 15
+    PUSHBUTTON      "", IDCANCEL, 190, 148, 71, 15
+END
+
+IDD_APPS_TEXT DIALOGEX 0, 0, 268, 62
+STYLE DS_SHELLFONT | DS_MODALFRAME | DS_CENTER | WS_POPUP | WS_CAPTION | WS_SYSMENU
+CAPTION "sniplite"
+FONT 9, "Microsoft YaHei UI", 400, 0, 0x86
+BEGIN
+    LTEXT           "", IDC_APPS_TEXT_LABEL, 7, 8, 254, 10
+    EDITTEXT        IDC_APPS_TEXT_EDIT, 7, 20, 254, 13, ES_AUTOHSCROLL
+    DEFPUSHBUTTON   "", IDOK, 114, 40, 71, 15
+    PUSHBUTTON      "", IDCANCEL, 190, 40, 71, 15
+END
+
+IDD_PAGE_UPDATE DIALOGEX 0, 0, 258, 206
+STYLE DS_SHELLFONT | DS_CONTROL | WS_CHILD
+FONT 9, "Microsoft YaHei UI", 400, 0, 0x86
+BEGIN
+    LTEXT           "", IDC_U_VERSION, 8, 10, 242, 10
+    PUSHBUTTON      "", IDC_U_CHECK, 8, 26, 80, 15
+    LTEXT           "", IDC_U_STATUS, 94, 29, 156, 10
+    PUSHBUTTON      "", IDC_U_INSTALL, 8, 46, 80, 15
+    AUTOCHECKBOX    "", IDC_U_AUTO, 8, 70, 242, 12, WS_TABSTOP
+    LTEXT           "", IDC_HINT, 8, 86, 242, 26
+    PUSHBUTTON      "", IDC_DEFAULTS, 174, 185, 76, 15
+END
+
+IDD_PAGE_OCR DIALOGEX 0, 0, 258, 206
+STYLE DS_SHELLFONT | DS_CONTROL | WS_CHILD
+FONT 9, "Microsoft YaHei UI", 400, 0, 0x86
+BEGIN
+    LTEXT           "", IDC_O_STATE, 8, 10, 242, 10
+    PUSHBUTTON      "", IDC_O_INSTALL, 8, 26, 126, 15
+    PUSHBUTTON      "", IDC_O_REMOVE, 140, 26, 72, 15
+    CONTROL         "", IDC_O_BAR, "msctls_progress32", 0, 8, 47, 242, 7
+    LTEXT           "", IDC_O_STATUS, 8, 58, 242, 10
+    LTEXT           "", IDC_HINT, 8, 74, 242, 74
+END
+
+IDD_PAGE_ABOUT DIALOGEX 0, 0, 258, 206
+STYLE DS_SHELLFONT | DS_CONTROL | WS_CHILD
+FONT 9, "Microsoft YaHei UI", 400, 0, 0x86
+BEGIN
+    ICON            IDI_APP, -1, 8, 8, 20, 20
+    LTEXT           "", IDC_VERSION, 38, 8, 212, 12
+    LTEXT           "", IDC_TAGLINE, 38, 22, 212, 10
+    LTEXT           "", IDC_LICENSE, 38, 35, 212, 10
+    GROUPBOX        "", IDC_DONATE_GROUP, 8, 50, 242, 130
+    CONTROL         "", IDC_DONATE_QR, "Static", SS_OWNERDRAW | SS_NOTIFY, 16, 63, 106, 110
+    LTEXT           "", IDC_DONATE_HINT, 128, 64, 114, 28
+    LTEXT           "NGUYEN DUC THANG", IDC_DONATE_OWNER, 128, 95, 114, 10
+    LTEXT           "STK: 104882087982", IDC_DONATE_ACC, 128, 107, 114, 10
+    LTEXT           "VietinBank - CN NAM SAI GON", IDC_DONATE_BANK, 128, 119, 114, 18
+    PUSHBUTTON      "", IDC_DONATE_COPY, 128, 145, 112, 16
+    PUSHBUTTON      "", IDC_PROJECT, 8, 185, 242, 15
+END
+#endif
+
+VS_VERSION_INFO VERSIONINFO
+FILEVERSION 1,6,0,0
+PRODUCTVERSION 1,6,0,0
+FILEOS VOS_NT_WINDOWS32
+FILETYPE VFT_APP
+BEGIN
+  BLOCK "StringFileInfo"
+  BEGIN
+    BLOCK "040904B0"
+    BEGIN
+      VALUE "FileDescription", FILE_DESC
+      VALUE "FileVersion", "1.6.0"
+      VALUE "ProductName", "sniplite"
+      VALUE "ProductVersion", "1.6.0"
+      VALUE "OriginalFilename", FILE_NAME
+      VALUE "LegalCopyright", "MIT License"
+    END
+  END
+  BLOCK "VarFileInfo"
+  BEGIN
+    VALUE "Translation", 0x409, 1200
+  END
+END
