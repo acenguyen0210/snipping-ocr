@@ -1289,7 +1289,7 @@ static LRESULT CALLBACK notch_proc(HWND h, UINT m, WPARAM wp, LPARAM lp)
         return 0;
     }
     case WM_MOUSELEAVE:
-        R.hover_btn = R.down_btn = 0;
+        R.hover_btn = 0;
         InvalidateRect(h, NULL, FALSE);
         return 0;
     case WM_LBUTTONDOWN: {
@@ -1311,13 +1311,15 @@ static LRESULT CALLBACK notch_proc(HWND h, UINT m, WPARAM wp, LPARAM lp)
     }
     case WM_LBUTTONUP: {
         POINT pt = {(short)LOWORD(lp), (short)HIWORD(lp)};
-        ReleaseCapture();
-        if (R.drag_notch) {
-            R.drag_notch = false;
-            return 0;
-        }
-        int hit = notch_hit(pt), was = R.down_btn;
+        int was = R.down_btn;
+        bool was_drag = R.drag_notch;
+        R.drag_notch = false;
         R.down_btn = 0;
+        if (GetCapture() == h)
+            ReleaseCapture();
+        if (was_drag)
+            return 0;
+        int hit = notch_hit(pt);
         InvalidateRect(h, NULL, FALSE);
         if (hit && hit == was) {
             if (hit == 1)
@@ -1634,6 +1636,8 @@ static int run_record(HINSTANCE inst, int argc, WCHAR **argv)
             DeleteObject(hole);
             SetWindowRgn(R.frame, ring, FALSE);
             ShowWindow(R.frame, SW_SHOWNOACTIVATE);
+            if (R.notch)
+                SetWindowPos(R.notch, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
         }
     }
 
