@@ -1,4 +1,6 @@
 build/
 *.ini
+__pycache__/
+dict-store/tools/.cache/
 # local tests against earlier versions of the code, not part of the repository
 tests/

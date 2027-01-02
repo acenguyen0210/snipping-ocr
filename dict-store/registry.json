@@ -1,0 +1,52 @@
+{
+  "schema_version": 1,
+  "updated_at": "2027-01-02",
+  "base_url": "https://raw.githubusercontent.com/acenguyen0210/snipping-ocr/main/dict-store",
+  "plugins": [
+    {
+      "id": "en-vi",
+      "name": "Anh - Việt (FVDP + Wiktionary)",
+      "src": "en",
+      "dst": "vi",
+      "version": "1.0.0",
+      "entries": 121008,
+      "size_bytes": 11158873,
+      "sha256": "a2509edea4792fe08b114c9ae7a03e4c06332e466d52da0714fd1a85bd3b0212",
+      "file": "en-vi.sldict",
+      "url": "https://raw.githubusercontent.com/acenguyen0210/snipping-ocr/main/dict-store/packs/en-vi.sldict",
+      "source": "Skypedia / MinhQND / Hồ Ngọc Đức FVDP / Wiktionary / OVDP",
+      "license": "CC BY-SA 4.0",
+      "description": "Từ điển Anh - Việt đầy đủ hơn 120.000 mục từ kèm phiên âm IPA (UK/US), từ loại, giải nghĩa tiếng Việt và câu ví dụ."
+    },
+    {
+      "id": "zh-vi",
+      "name": "Trung - Việt & Hán-Việt (CVDICT)",
+      "src": "zh-CN",
+      "dst": "vi",
+      "version": "1.0.0",
+      "entries": 118978,
+      "size_bytes": 10198839,
+      "sha256": "290c06174e96ea1cb19f3f622fccdb12c72d2796ddde995889783233acddc6df",
+      "file": "zh-vi.sldict",
+      "url": "https://raw.githubusercontent.com/acenguyen0210/snipping-ocr/main/dict-store/packs/zh-vi.sldict",
+      "source": "CVDICT (CC-CEDICT) + Hanviet Pinyin Wordlist",
+      "license": "CC BY-SA 4.0",
+      "description": "Từ điển Trung - Việt hơn 122.000 mục từ hỗ trợ cả Giản thể và Phồn thể, kèm phiên âm Pinyin chuẩn dấu thanh và âm Hán-Việt."
+    },
+    {
+      "id": "ko-vi",
+      "name": "Hàn - Việt (Viện Quốc ngữ NIKL KRDict)",
+      "src": "ko",
+      "dst": "vi",
+      "version": "1.0.0",
+      "entries": 49857,
+      "size_bytes": 7235436,
+      "sha256": "3b73ab2c8d73b2984c92c81d7ce45a0b6df8c4f571ed1b6db5fbfa94e2d77e96",
+      "file": "ko-vi.sldict",
+      "url": "https://raw.githubusercontent.com/acenguyen0210/snipping-ocr/main/dict-store/packs/ko-vi.sldict",
+      "source": "National Institute of Korean Language (KRDict / 한국어기초사전)",
+      "license": "CC BY-SA 2.0 KR",
+      "description": "Từ điển Hàn - Việt chính thống từ Viện Quốc ngữ Quốc gia Hàn Quốc (NIKL KRDict) với hơn 50.000 mục từ, chữ Hán (Hanja), dạng chia từ, nghĩa tiếng Việt và ví dụ."
+    }
+  ]
+}

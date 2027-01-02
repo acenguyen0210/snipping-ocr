@@ -61,6 +61,7 @@ X(HELP,
   "  sniplite record [--pick|--full|--stop]     screen recording with auto-zoom\n"
   "  sniplite pin [image]         pin an image, or the clipboard without one\n"
   "  sniplite ocr                 select an area and read its text; --copy copies it at once\n"
+  "  sniplite dict [word]         open offline dictionary (or look up a word)\n"
   "  sniplite settings            open Settings\n"
   "  sniplite update              check for updates; --install installs the new version\n"
   "  sniplite status              show the status\n"
@@ -184,7 +185,7 @@ X(HELP,
   "\n"
   "Códigos de salida: 0 correcto, 1 error, 2 argumentos incorrectos, 3 no iniciado, 4 nada que fijar, 5 atajo en uso\n",
 
-  ": công cụ chụp ảnh màn hình và dịch nhanh gọn nhẹ\n\n  sniplite                     khởi động (hiện trạng thái nếu đang chạy)\n  sniplite capture             bắt đầu chụp ảnh, giống nhấn F1\n  sniplite capture --full --out a.png        lưu toàn màn hình thành tệp\n  sniplite capture --rect 0,0,800,600        chụp vùng này vào bộ nhớ tạm\n  sniplite record [--pick|--full|--stop]     quay màn hình tự động zoom khi bấm chuột\n  sniplite pin [ảnh]           ghim ảnh lên màn hình, bỏ trống để ghim bộ nhớ tạm\n  sniplite ocr                 chọn vùng để nhận diện chữ; --copy để sao chép ngay\n  sniplite translate [chữ]     mở cửa sổ dịch hoặc dịch nhanh văn bản\n  sniplite settings            mở Cài đặt\n  sniplite update              kiểm tra cập nhật; --install để cài bản mới\n  sniplite status              xem trạng thái\n  sniplite quit                thoát\n\nMẹo:\n  capture có thể kèm --clip (sao chép) và --pin (ghim), dùng cùng lúc được\n  start đổi phím tắt tạm thời: --hotkey Ctrl+Alt+A (còn có --pin-hotkey, --toggle-hotkey)\n  start --gdi dùng chế độ tiết kiệm RAM, --dxgi quay về chế độ nhanh nhất\n  thêm --json vào bất kỳ lệnh nào để xuất định dạng cho chương trình đọc\n\nMã thoát: 0 thành công, 1 thất bại, 2 sai tham số, 3 chưa chạy, 4 không có gì để ghim, 5 trùng phím tắt\n")
+  ": công cụ chụp ảnh màn hình và dịch nhanh gọn nhẹ\n\n  sniplite                     khởi động (hiện trạng thái nếu đang chạy)\n  sniplite capture             bắt đầu chụp ảnh, giống nhấn F1\n  sniplite capture --full --out a.png        lưu toàn màn hình thành tệp\n  sniplite capture --rect 0,0,800,600        chụp vùng này vào bộ nhớ tạm\n  sniplite record [--pick|--full|--stop]     quay màn hình tự động zoom khi bấm chuột\n  sniplite pin [ảnh]           ghim ảnh lên màn hình, bỏ trống để ghim bộ nhớ tạm\n  sniplite ocr                 chọn vùng để nhận diện chữ; --copy để sao chép ngay\n  sniplite translate [chữ]     mở cửa sổ dịch hoặc dịch nhanh văn bản\n  sniplite dict [từ]           mở từ điển ngoại tuyến (hoặc tra trực tiếp từ)\n  sniplite settings            mở Cài đặt\n  sniplite update              kiểm tra cập nhật; --install để cài bản mới\n  sniplite status              xem trạng thái\n  sniplite quit                thoát\n\nMẹo:\n  capture có thể kèm --clip (sao chép) và --pin (ghim), dùng cùng lúc được\n  start đổi phím tắt tạm thời: --hotkey Ctrl+Alt+A (còn có --pin-hotkey, --toggle-hotkey)\n  start --gdi dùng chế độ tiết kiệm RAM, --dxgi quay về chế độ nhanh nhất\n  thêm --json vào bất kỳ lệnh nào để xuất định dạng cho chương trình đọc\n\nMã thoát: 0 thành công, 1 thất bại, 2 sai tham số, 3 chưa chạy, 4 không có gì để ghim, 5 trùng phím tắt\n")
 
 X(NO_EXE,
   "找不到 sniplite.exe，它必须和 sniplite.com 放在同一个文件夹里\n",
@@ -397,6 +398,8 @@ X(ST_HK_TRANS_WIN,
   "翻译窗口热键", "翻譯視窗快速鍵", "Translator key", "翻訳ウィンドウ", "번역 창", "Fenêtre trad.", "Übersetzer", "Traductor", "Cửa sổ dịch")
 X(ST_HK_RECORD,
   "录屏热键", "錄影快速鍵", "Record key", "録画キー", "녹화 단축키", "Touche enreg.", "Aufnahmetaste", "Atajo grabar", "Phím quay màn hình")
+X(ST_HK_DICT,
+  "词典热键", "詞典快速鍵", "Dictionary key", "辞書キー", "사전 단축키", "Touche dico", "Wörterbuch", "Diccionario", "Phím từ điển")
 X(ST_RUNNING,
   "sniplite %s 正在后台运行（PID %lu）\n", "sniplite %s 正在背景執行（PID %lu）\n",
   "sniplite %s is running (PID %lu)\n", "sniplite %s 実行中（PID %lu）\n", "sniplite %s 실행 중 (PID %lu)\n",
@@ -453,6 +456,8 @@ X(TRAY_TRANSLATE,
   "\n翻译 %s", "\n翻譯 %s", "\nTranslate %s", "\n翻訳 %s", "\n번역 %s", "\nTraduire %s", "\nÜbersetzen %s", "\nTraducir %s", "\nDịch nhanh %s")
 X(TRAY_RECORD,
   "\n录屏 %s", "\n錄影 %s", "\nRecord %s", "\n録画 %s", "\n녹화 %s", "\nEnregistrer %s", "\nAufnehmen %s", "\nGrabar %s", "\nQuay màn hình %s")
+X(TRAY_DICT,
+  "\n词典 %s", "\n詞典 %s", "\nDictionary %s", "\n辞書 %s", "\n사전 %s", "\nDictionnaire %s", "\nWörterbuch %s", "\nDiccionario %s", "\nTừ điển %s")
 X(UPD_BALLOON_TITLE,
   "sniplite 有新版本", "sniplite 有新版本", "sniplite update", "sniplite の新バージョン", "sniplite 새 버전",
   "Mise à jour de sniplite", "sniplite-Update", "Actualización de sniplite",
@@ -587,6 +592,8 @@ X(M_PIN, "贴图", "貼圖", "Pin", "ピン留め", "고정", "Épingler", "Anhe
   "Ghim bộ nhớ tạm")
 X(M_TRANSLATE,
   "翻译文本", "翻譯文字", "Translate text", "テキストを翻訳", "텍스트 번역", "Traduire du texte", "Text übersetzen", "Traducir texto", "Dịch văn bản")
+X(M_DICT,
+  "离线词典", "離線詞典", "Dictionary", "辞書", "사전", "Dictionnaire", "Wörterbuch", "Diccionario", "Từ điển")
 X(M_MOUSE_MODE,
   "划词翻译图标", "劃詞翻譯圖示", "Mouse selection icon", "マウス選択アイコン", "마우스 선택 아이콘", "Icône de sélection", "Mausauswahl-Symbol", "Icono al seleccionar", "Dịch khi bôi đen chuột")
 X(M_SHOW_PINS,
@@ -661,6 +668,8 @@ X(TAB_HOTKEYS, "控制", "快速鍵", "Hotkeys", "ホットキー", "단축키",
   "Phím tắt")
 X(TAB_TRANSLATE,
   "翻译", "翻譯", "Translate", "翻訳", "번역", "Traduction", "Übersetzen", "Traducir", "Dịch thuật")
+X(TAB_DICT,
+  "词典", "詞典", "Dictionary", "辞書", "사전", "Dictionnaire", "Wörterbuch", "Diccionario", "Từ điển")
 X(TAB_UPDATE, "更新", "更新", "Update", "更新", "업데이트", "Mise à jour", "Update", "Actualización",
   "Cập nhật")
 X(TAB_OCR, "文字识别", "文字辨識", "OCR", "OCR", "OCR", "OCR", "OCR", "OCR",
@@ -816,6 +825,8 @@ X(H_TRANS_WIN,
   "翻译窗口:", "翻譯視窗:", "Translator window:", "翻訳ウィンドウ:", "번역 창:", "Fenêtre trad. :", "Übersetzer:", "Ventana trad.:", "Cửa sổ dịch:")
 X(H_RECORD,
   "屏幕录制:", "螢幕錄影:", "Screen record:", "画面録画:", "화면 녹화:", "Enreg. écran :", "Bildschirmaufnahme:", "Grabar pantalla:", "Quay màn hình:")
+X(H_DICT,
+  "离线词典:", "離線詞典:", "Dictionary:", "辞書:", "사전:", "Dictionnaire :", "Wörterbuch:", "Diccionario:", "Tra từ điển:")
 X(H_HINT,
   "单击输入框后按下新的快捷键，Backspace 清除。", "點一下輸入框後按下新的快速鍵，Backspace 清除。",
   "Click a field, then press the new keys. Backspace clears it.",
@@ -971,6 +982,8 @@ X(SC_TRANS_WIN,
   "打开翻译窗口", "開啟翻譯視窗", "Open translator window", "翻訳ウィンドウを開く", "번역 창 열기", "Ouvrir la fenêtre de traduction", "Übersetzerfenster öffnen", "Abrir ventana del traductor", "Mở cửa sổ dịch")
 X(SC_TRANS_DCTRL,
   "双击 Ctrl 快速翻译", "連按兩下 Ctrl 快速翻譯", "Double-tap Ctrl to translate", "Ctrl 2回押しで翻訳", "Ctrl 두 번 눌러 번역", "Double Ctrl pour traduire", "Doppel-Strg zum Übersetzen", "Doble Ctrl para traducir", "Nhấn đúp Ctrl để dịch nhanh")
+X(SC_DICT,
+  "打开离线词典", "開啟離線詞典", "Open offline dictionary", "オフライン辞書を開く", "오프라인 사전 열기", "Ouvrir le dictionnaire hors ligne", "Offline-Wörterbuch öffnen", "Abrir diccionario sin conexión", "Tra từ điển ngoại tuyến")
 X(SC_GROW,
   "选大一点 / 小一点", "選大一點 / 小一點", "Bigger / smaller area", "範囲を広く / 狭く", "영역 넓게 / 좁게",
   "Zone plus grande / petite", "Bereich größer / kleiner", "Zona mayor / menor",
@@ -1393,6 +1406,8 @@ X(TR_SVC_GOOGLE,
   "Google 翻译", "Google 翻譯", "Google Translate", "Google 翻訳", "Google 번역", "Google Traduction", "Google Übersetzer", "Google Traductor", "Google Dịch")
 X(TR_SVC_MYMEMORY,
   "MyMemory", "MyMemory", "MyMemory", "MyMemory", "MyMemory", "MyMemory", "MyMemory", "MyMemory", "MyMemory")
+X(TR_SVC_DICT,
+  "离线词典", "離線詞典", "Offline Dictionary", "オフライン辞書", "오프라인 사전", "Dictionnaire hors ligne", "Offline-Wörterbuch", "Diccionario local", "Từ điển ngoại tuyến")
 X(TR_SRC_LABEL,
   "源语言:", "來源語言:", "From:", "翻訳元:", "원본 언어:", "Source :", "Ausgangssprache:", "Origen:", "Ngôn ngữ nguồn:")
 X(TR_DST_LABEL,
@@ -1489,6 +1504,134 @@ X(TR_POS_PRON,
   "代词", "代詞", "pronoun", "代名詞", "대명사", "pronom", "Pronomen", "pronombre", "Đại từ")
 X(TR_POS_INTERJ,
   "感叹词", "感嘆詞", "interjection", "間投詞", "감탄사", "interjection", "Interjektion", "interjección", "Thán từ")
+
+/* ---- Offline Dictionary & Plugin Store (dict.c, translate.c, settings.c) ---- */
+X(D_TITLE,
+  "sniplite — 离线词典", "sniplite — 離線詞典", "sniplite — Dictionary", "sniplite — 辞書", "sniplite — 사전",
+  "sniplite — Dictionnaire", "sniplite — Wörterbuch", "sniplite — Diccionario", "sniplite — Từ điển")
+X(D_ALL_PACKS,
+  "所有已启用词典", "所有已啟用詞典", "All enabled dictionaries", "すべての有効な辞書", "활성화된 모든 사전",
+  "Tous les dictionnaires", "Alle aktiven Wörterbücher", "Todos los diccionarios", "Tất cả từ điển đang bật")
+X(D_STORE_BTN,
+  "词典商店…", "詞典商店…", "Plugins…", "辞書追加…", "사전 저장소…",
+  "Plugins…", "Plugins…", "Plugins…", "Kho từ điển…")
+X(D_BTN_DICT,
+  "词典", "詞典", "Dict", "辞書", "사전", "Dico", "Lexikon", "Dicc.", "Từ điển")
+X(D_SEARCH_HINT,
+  "输入英文、中文或韩文单词…", "輸入英文、中文或韓文單字…", "Type an English, Chinese, or Korean word…",
+  "英・中・韓の単語を入力…", "영어, 중국어 또는 한국어 단어 입력…", "Saisissez un mot (EN, ZH, KO)…",
+  "Wort eingeben (EN, ZH, KO)…", "Escribe una palabra (EN, ZH, KO)…", "Nhập từ tiếng Anh, Trung hoặc Hàn cần tra…")
+X(D_NO_PACKS,
+  "尚未安装离线词典插件。\r\n\r\n请点击上方「词典商店…」下载英越、中越、韩越词典，或导入本地 .sldict / .tsv 词典文件。",
+  "尚未安裝離線詞典外掛。\r\n\r\n請點擊上方「詞典商店…」下載英越、中越、韓越詞典，或匯入本機 .sldict / .tsv 詞典檔。",
+  "No offline dictionary plugins installed yet.\r\n\r\nClick 'Plugins…' above to download English–Vietnamese, Chinese–Vietnamese, or Korean–Vietnamese dictionaries, or import a local .sldict / .tsv file.",
+  "オフライン辞書プラグインがまだインストールされていません。\r\n\r\n上の「辞書追加…」からダウンロードするか、ローカルの .sldict / .tsv をインポートしてください。",
+  "설치된 오프라인 사전 플러그인이 없습니다.\r\n\r\n위의 '사전 저장소…'를 클릭하여 사전을 다운로드하거나 로컬 .sldict / .tsv 파일을 가져오세요.",
+  "Aucun dictionnaire hors ligne installé.\r\n\r\nCliquez sur « Plugins… » pour télécharger ou importer un fichier .sldict / .tsv.",
+  "Noch keine Offline-Wörterbücher installiert.\r\n\r\nKlicken Sie auf „Plugins…“, um Pakete herunterzuladen oder .sldict / .tsv zu importieren.",
+  "No hay diccionarios sin conexión instalados.\r\n\r\nHaz clic en 'Plugins…' para descargar o importar archivos .sldict / .tsv.",
+  "Chưa có gói từ điển ngoại tuyến nào được cài đặt.\r\n\r\nHãy nhấn nút \"Kho từ điển…\" phía trên để tải gói từ điển Anh - Việt, Trung - Việt, Hàn - Việt hoặc nhập tệp .sldict / .tsv từ máy.")
+X(D_NOT_FOUND,
+  "未在已启用的词典中找到该词条。", "未在已啟用的詞典中找到該詞條。", "No entry found in enabled dictionaries.",
+  "有効な辞書に一致する項目が見つかりません。", "활성화된 사전에서 항목을 찾을 수 없습니다.",
+  "Aucune entrée trouvée dans les dictionnaires actifs.", "Kein Eintrag in den aktiven Wörterbüchern gefunden.",
+  "No se encontró ninguna entrada en los diccionarios activos.", "Không tìm thấy mục từ này trong các gói từ điển đang bật.")
+X(D_PACKS_LOADED,
+  "已加载 %d 个词典插件", "已載入 %d 個詞典外掛", "%d dictionary plugin(s) loaded",
+  "%d 個の辞書プラグインを読み込み済み", "%d개 사전 플러그인 로드됨",
+  "%d plugin(s) de dictionnaire chargé(s)", "%d Wörterbuch-Plugin(s) geladen",
+  "%d plugin(s) de diccionario cargado(s)", "Đã nạp %d gói từ điển")
+X(D_COL_NAME,
+  "词典名称", "詞典名稱", "Dictionary", "辞書名", "사전 이름", "Dictionnaire", "Wörterbuch", "Diccionario", "Tên gói từ điển")
+X(D_COL_LANG,
+  "语言", "語言", "Lang", "言語", "언어", "Langue", "Sprache", "Idioma", "Cặp")
+X(D_COL_ENTRIES,
+  "词条", "詞條", "Entries", "語数", "표제어", "Entrées", "Einträge", "Entradas", "Số từ")
+X(D_COL_SIZE,
+  "大小", "大小", "Size", "容量", "크기", "Taille", "Größe", "Tamaño", "Dung lượng")
+X(D_COL_STATE,
+  "状态", "狀態", "Status", "状態", "상태", "État", "Status", "Estado", "Trạng thái")
+X(D_ST_INSTALLED,
+  "已安装", "已安裝", "Installed", "導入済", "설치됨", "Installé", "Installiert", "Instalado", "Đã cài")
+X(D_ST_AVAILABLE,
+  "可下载", "可下載", "Available", "利用可", "다운로드 가능", "Disponible", "Verfügbar", "Disponible", "Có sẵn")
+X(D_ST_UPDATE,
+  "有更新", "有更新", "Update", "更新あり", "업데이트", "Màj", "Update", "Actualizar", "Có bản mới")
+X(D_ST_LOCAL,
+  "本地", "本機", "Local", "ローカル", "로컬", "Local", "Lokal", "Local", "Cục bộ")
+X(D_BTN_INSTALL,
+  "下载安装", "下載安裝", "Install", "導入", "설치", "Installer", "Installieren", "Instalar", "Tải / Cài đặt")
+X(D_BTN_UPDATE,
+  "更新", "更新", "Update", "更新", "업데이트", "Mettre à jour", "Aktualisieren", "Actualizar", "Cập nhật")
+X(D_BTN_REMOVE,
+  "卸载", "移除", "Remove", "削除", "제거", "Supprimer", "Entfernen", "Quitar", "Gỡ bỏ")
+X(D_BTN_REFRESH,
+  "刷新列表", "重新整理", "Refresh", "更新", "새로고침", "Actualiser", "Aktualisieren", "Actualizar", "Làm mới")
+X(D_BTN_IMPORT,
+  "导入文件…", "匯入檔案…", "Import…", "インポート…", "가져오기…", "Importer…", "Importieren…", "Importar…", "Nhập file…")
+X(D_BTN_FOLDER,
+  "打开目录", "開啟資料夾", "Folder", "フォルダー", "폴더 열기", "Dossier", "Ordner", "Carpeta", "Thư mục")
+X(D_IN_TRANS,
+  "在划词翻译弹窗和翻译窗口中自动附加离线词典结果", "在劃詞翻譯彈窗和翻譯視窗中自動附加離線詞典結果",
+  "Auto-attach offline dictionary results in translation popup & window",
+  "翻訳ポップアップ・ウィンドウにオフライン辞書結果を自動表示",
+  "번역 팝업 및 번역 창에 오프라인 사전 결과 자동 포함",
+  "Inclure le dictionnaire hors ligne dans les fenêtres de traduction",
+  "Offline-Wörterbuch automatisch in Übersetzungen anzeigen",
+  "Mostrar diccionario sin conexión en traducciones",
+  "Tự động kèm kết quả từ điển ngoại tuyến khi dịch nhanh")
+X(D_LOADING,
+  "正在加载词典插件商店…", "正在載入詞典外掛商店…", "Loading dictionary plugin catalog…",
+  "辞書プラグインカタログを読み込み中…", "사전 플러그인 목록을 불러오는 중…",
+  "Chargement du catalogue de dictionnaires…", "Lade Wörterbuch-Katalog…",
+  "Cargando catálogo de diccionarios…", "Đang tải danh mục kho plugin từ điển…")
+X(D_STORE_READY,
+  "词典商店已同步，勾选复选框可启用或停用已安装的词典。", "詞典商店已同步，勾選核取方塊可啟用或停用已安裝的詞典。",
+  "Catalog ready. Tick installed dictionaries to enable/disable them.",
+  "カタログ取得済み。チェックボックスで導入済み辞書の有効/無効を切替できます。",
+  "목록을 불러왔습니다. 체크박스로 설치된 사전을 켜거나 끌 수 있습니다.",
+  "Catalogue prêt. Cochez les dictionnaires installés pour les activer/désactiver.",
+  "Katalog geladen. Haken aktivieren oder deaktivieren installierte Wörterbücher.",
+  "Catálogo listo. Marca o desmarca los diccionarios instalados.",
+  "Kho plugin sẵn sàng. Tích chọn các gói đã cài để bật hoặc tắt khi tra cứu.")
+X(D_STORE_LOCAL,
+  "已从本地词典仓库 (dict-store) 加载插件目录。", "已從本機詞典倉庫 (dict-store) 載入外掛目錄。",
+  "Loaded catalog from local dictionary store (dict-store).",
+  "ローカルの辞書ストア (dict-store) からカタログを読み込みました。",
+  "로컬 사전 저장소(dict-store)에서 목록을 불러왔습니다.",
+  "Catalogue chargé depuis le dépôt local (dict-store).",
+  "Katalog aus lokalem Speicher (dict-store) geladen.",
+  "Catálogo cargado desde el almacén local (dict-store).",
+  "Đã tải danh mục từ kho từ điển cục bộ (dict-store).")
+X(D_STORE_OFFLINE,
+  "无法连接在线词典商店，仅显示本地已安装词典。", "無法連線線上詞典商店，僅顯示本機已安裝詞典。",
+  "Cannot reach online plugin store; showing locally installed packs only.",
+  "オンラインストアに接続できません。導入済みのローカル辞書のみ表示しています。",
+  "온라인 저장소에 연결할 수 없어 로컬에 설치된 사전만 표시합니다.",
+  "Boutique en ligne inaccessible ; seuls les dictionnaires locaux sont affichés.",
+  "Online-Store nicht erreichbar; nur lokale Pakete werden angezeigt.",
+  "No se pudo conectar a la tienda; solo se muestran los diccionarios locales.",
+  "Không kết nối được kho trực tuyến; đang hiển thị các gói đã cài cục bộ.")
+X(D_IMPORT_FILTER,
+  "sniplite 词典 (*.sldict;*.tsv;*.txt)", "sniplite 詞典 (*.sldict;*.tsv;*.txt)",
+  "sniplite dictionary (*.sldict;*.tsv;*.txt)", "sniplite 辞書 (*.sldict;*.tsv;*.txt)",
+  "sniplite 사전 (*.sldict;*.tsv;*.txt)", "Dictionnaire sniplite (*.sldict;*.tsv;*.txt)",
+  "sniplite-Wörterbuch (*.sldict;*.tsv;*.txt)", "Diccionario sniplite (*.sldict;*.tsv;*.txt)",
+  "Từ điển sniplite (*.sldict;*.tsv;*.txt)")
+X(D_IMPORT_OK,
+  "已导入词典插件。", "已匯入詞典外掛。", "Dictionary plugin imported.",
+  "辞書プラグインをインポートしました。", "사전 플러그인을 가져왔습니다.",
+  "Plugin de dictionnaire importé.", "Wörterbuch-Plugin importiert.",
+  "Plugin de diccionario importado.", "Đã nhập gói từ điển thành công.")
+X(D_IMPORT_BAD,
+  "文件格式无效（需为有效的 .sldict 或带制表符的 UTF-8 .tsv 文件）。", "檔案格式無效（需為有效的 .sldict 或含 Tab 分隔的 UTF-8 .tsv 檔）。",
+  "Invalid dictionary file (expected valid .sldict or tab-separated UTF-8 .tsv).",
+  "無効な辞書ファイルです（有効な .sldict またはタブ区切り UTF-8 .tsv が必要です）。",
+  "유효하지 않은 사전 파일입니다 (.sldict 또는 탭 구분 UTF-8 .tsv 필요).",
+  "Fichier invalide (.sldict valide ou .tsv UTF-8 requis).",
+  "Ungültige Datei (gültige .sldict- oder UTF-8-.tsv-Datei erforderlich).",
+  "Archivo no válido (se requiere .sldict válido o .tsv UTF-8).",
+  "Tệp không hợp lệ (cần tệp .sldict chuẩn hoặc tệp UTF-8 .tsv phân tách bằng Tab).")
 
 /* ---- Screen recorder & video editor (record.c, rec_edit.c) ---- */
 X(REC_TITLE,

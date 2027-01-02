@@ -15,6 +15,7 @@
  *   - QTranslate-style 2-pane Main Translator window (auto-translate debounce, Listen src/dst,
  *     Copy, Pin, Clear, Always-on-top, Light/Dark theme) */
 #include "translate.h"
+#include "dict.h"
 #include "draw.h"
 #include "image.h"
 #include "lang.h"
@@ -97,6 +98,8 @@ enum {
     TR_OP_WINDOW = 2,
     TR_OP_RELOAD = 3,
     TR_OP_CLOSE = 4,
+    TR_OP_DICT = 5,
+    TR_OP_DICT_RELEASE = 6,
 };
 
 typedef struct {
@@ -430,7 +433,7 @@ static bool trans_send(uint32_t op, const WCHAR *text, POINT at, HWND target_wnd
         UnmapViewOfFile(view);
     }
     bool ok = false;
-    bool need_start = (op == TR_OP_POPUP || op == TR_OP_WINDOW);
+    bool need_start = (op == TR_OP_POPUP || op == TR_OP_WINDOW || op == TR_OP_DICT);
     AcquireSRWLockExclusive(&TD.lock);
     for (int attempt = 0; attempt < 2 && !ok; attempt++) {
         if (!need_start ? !TD.proc : !trans_helper_start())
@@ -622,7 +625,10 @@ static DWORD WINAPI grab_thread(void *arg)
     }
 
     if (sel) {
-        trans_send(j->mode == TR_MODE_WINDOW ? TR_OP_WINDOW : TR_OP_POPUP, sel, j->at, j->target);
+        uint32_t op = j->mode == TR_MODE_WINDOW ? TR_OP_WINDOW : j->mode == TR_MODE_DICT ? TR_OP_DICT : TR_OP_POPUP;
+        trans_send(op, sel, j->at, j->target);
+    } else if (j->mode == TR_MODE_DICT) {
+        trans_send(TR_OP_DICT, bak_text && lstrlenW(bak_text) <= 64 && !wcschr(bak_text, L'\n') ? bak_text : L"", j->at, NULL);
     } else if (j->mode == TR_MODE_POPUP && bak_text) {
         /* Nothing newly selected: fall back to text already in clipboard */
         trans_send(TR_OP_POPUP, bak_text, j->at, NULL);
@@ -716,7 +722,9 @@ void trans_trigger(int mode)
     j->mode = mode;
     GetCursorPos(&j->at);
     j->target = GetForegroundWindow();
-    j->hk_vk = mode == TR_MODE_WINDOW ? TD.cfg.vk[HK_TRANS_WIN] : TD.cfg.vk[HK_TRANS_POPUP];
+    j->hk_vk = mode == TR_MODE_WINDOW ? TD.cfg.vk[HK_TRANS_WIN]
+             : mode == TR_MODE_DICT   ? TD.cfg.vk[HK_DICT]
+                                      : TD.cfg.vk[HK_TRANS_POPUP];
     HANDLE th = CreateThread(NULL, 0, grab_thread, j, 0, NULL);
     if (th)
         CloseHandle(th);
@@ -729,7 +737,14 @@ void trans_trigger(int mode)
 void trans_text(int mode, const WCHAR *text, POINT at, HWND target_wnd)
 {
     icon_hide();
-    trans_send(mode == TR_MODE_WINDOW ? TR_OP_WINDOW : TR_OP_POPUP, text ? text : L"", at, target_wnd);
+    uint32_t op = mode == TR_MODE_WINDOW ? TR_OP_WINDOW : mode == TR_MODE_DICT ? TR_OP_DICT : TR_OP_POPUP;
+    trans_send(op, text ? text : L"", at, target_wnd);
+}
+
+void trans_dict_release(void)
+{
+    POINT z = {0, 0};
+    trans_send(TR_OP_DICT_RELEASE, NULL, z, NULL);
 }
 
 /* ====================================================================================
@@ -1053,11 +1068,13 @@ typedef struct {
     bool ok;
     Str translated;   /* clean translated text (for Copy / Replace / Listen) */
     Str phonetic;     /* source/target pronunciation or transliteration */
-    Str dict;         /* formatted dictionary entries by part-of-speech */
+    Str dict;         /* formatted dictionary entries by part-of-speech or offline dictionary */
     WCHAR detected[16];
     WCHAR actual_dst[16];
+    WCHAR dict_pack[128];
     int service;
     bool swapped;     /* auto-swapped to secondary target */
+    bool dict_no_packs;
 } TransResult;
 
 static void trans_result_free(TransResult *r)
@@ -1362,14 +1379,44 @@ static const WCHAR *pick_swap_target(const WCHAR *dst, const WCHAR *alt, const W
     return lang_same(dst, L"en") ? L"vi" : L"en";
 }
 
+static bool is_short_dict_query(const WCHAR *s)
+{
+    if (!s || !*s) return false;
+    int n = 0, spaces = 0;
+    for (const WCHAR *p = s; *p; p++) {
+        if (*p == L'\r' || *p == L'\n') return false;
+        if (*p == L' ' || *p == L'\t') spaces++;
+        if (++n > 64 || spaces > 5) return false;
+    }
+    return n > 0;
+}
+
+static bool th_dict_lookup_locked(const WCHAR *text, Str *out, WCHAR *pack, int pcap, WCHAR *src, int scap, bool *has_packs);
+
 static void translate_run(int service, const WCHAR *src, const WCHAR *dst, const WCHAR *alt,
-                          const WCHAR *cfg_dst, const WCHAR *text, TransResult *res)
+                          const WCHAR *cfg_dst, const WCHAR *text, bool attach_dict, TransResult *res)
 {
     memset(res, 0, sizeof *res);
     res->service = service;
     lstrcpynW(res->actual_dst, dst, COUNTOF(res->actual_dst));
     if (!text || !*text)
         return;
+
+    if (service == TR_SVC_DICT) {
+        bool has_packs = false;
+        WCHAR mpack[128] = L"", msrc[16] = L"";
+        if (th_dict_lookup_locked(text, &res->translated, mpack, COUNTOF(mpack), msrc, COUNTOF(msrc), &has_packs)) {
+            res->ok = true;
+            lstrcpynW(res->dict_pack, mpack, COUNTOF(res->dict_pack));
+            lstrcpynW(res->detected, msrc[0] ? msrc : guess_lang(text, dst), COUNTOF(res->detected));
+            lstrcpynW(res->actual_dst, L"vi", COUNTOF(res->actual_dst));
+        } else {
+            res->ok = false;
+            res->dict_no_packs = !has_packs;
+        }
+        return;
+    }
+
     bool is_auto = arg_eq(src, L"auto");
     if (service == TR_SVC_MYMEMORY) {
         const WCHAR *eff_src = is_auto ? guess_lang(text, dst) : src;
@@ -1402,13 +1449,39 @@ static void translate_run(int service, const WCHAR *src, const WCHAR *dst, const
         if (!res->actual_dst[0])
             lstrcpynW(res->actual_dst, dst, COUNTOF(res->actual_dst));
     }
+
+    /* Enrich short-word online translations with installed offline dictionary (or fallback if offline) */
+    if (attach_dict && is_short_dict_query(text)) {
+        Str off = {0};
+        WCHAR mpack[128] = L"", msrc[16] = L"";
+        bool has_packs = false;
+        if (th_dict_lookup_locked(text, &off, mpack, COUNTOF(mpack), msrc, COUNTOF(msrc), &has_packs) && off.n > 0) {
+            lstrcpynW(res->dict_pack, mpack, COUNTOF(res->dict_pack));
+            if (res->ok) {
+                str_free(&res->dict);
+                res->dict = off;
+            } else {
+                str_free(&res->translated);
+                res->translated = off;
+                res->ok = true;
+                res->service = TR_SVC_DICT;
+                lstrcpynW(res->detected, msrc[0] ? msrc : guess_lang(text, dst), COUNTOF(res->detected));
+                lstrcpynW(res->actual_dst, L"vi", COUNTOF(res->actual_dst));
+            }
+        } else {
+            str_free(&off);
+        }
+    }
 }
 
 /* Normalize CR/LF for Win32 EDIT control (every \n becomes \r\n). */
 static void format_display_text(const TransResult *r, Str *out)
 {
     if (!r->ok) {
-        str_add(out, T(TR_FAILED));
+        if (r->service == TR_SVC_DICT)
+            str_add(out, r->dict_no_packs ? T(D_NO_PACKS) : T(D_NOT_FOUND));
+        else
+            str_add(out, T(TR_FAILED));
         return;
     }
     for (int i = 0; i < r->translated.n; i++) {
@@ -1545,6 +1618,7 @@ static DWORD WINAPI paste_thread(void *arg)
 #define TR_HUB_CLASS   L"sniplite.trans.hub"
 #define TR_POPUP_CLASS L"sniplite.trans.popup"
 #define TR_WIN_CLASS   L"sniplite.trans.win"
+#define TR_DICT_CLASS  L"sniplite.trans.dict"
 #define TR_IDLE_MS     60000
 
 #define TMR_TR_IDLE     1
@@ -1558,6 +1632,7 @@ enum {
     PID_DST,
     PID_SVC,
     PID_PIN_POP,
+    PID_DICT,
     PID_EXPAND,
     PID_CLOSE,
     PID_EDIT,
@@ -1580,8 +1655,23 @@ enum {
     WID_LISTEN_DST,
     WID_COPY,
     WID_PIN_SCR,
+    WID_DICT,
     WID_CLEAR,
     WID_DST_EDIT,
+};
+
+/* Control IDs for 2-Pane Offline Dictionary Window */
+enum {
+    DID_SEARCH = 301,
+    DID_PACK,
+    DID_STORE,
+    DID_TOP,
+    DID_LIST,
+    DID_DEF,
+    DID_LISTEN,
+    DID_PIN_SCR,
+    DID_TRANS,
+    DID_COPY,
 };
 
 typedef struct {
@@ -1594,6 +1684,7 @@ typedef struct {
     unsigned seq;
     int which; /* 0 = popup, 1 = main window */
     int service;
+    bool attach_dict;
     WCHAR src[16], dst[16], alt[16], cfg_dst[16];
     WCHAR *text;
     TransResult res;
@@ -1606,9 +1697,13 @@ static struct {
     bool eof;
     DWORD idle;
     Palette pal;
+    /* Shared offline dictionary engine (memory-mapped, protected by dict_lock) */
+    SRWLOCK dict_lock;
+    DictEngine *dict_eng;
+    bool dict_inited;
     /* Popup window */
     HWND pop;
-    HWND p_src, p_swap, p_dst, p_svc, p_pinpop, p_expand, p_close;
+    HWND p_src, p_swap, p_dst, p_svc, p_pinpop, p_dict, p_expand, p_close;
     HWND p_edit, p_listen, p_copy, p_replace, p_pinscr;
     HFONT p_font, p_font_sm;
     float p_s;
@@ -1625,7 +1720,7 @@ static struct {
     HWND win;
     HWND w_src_edit, w_dst_edit;
     HWND w_src_lang, w_swap, w_dst_lang, w_svc, w_go, w_top;
-    HWND w_listen_src, w_listen_dst, w_copy, w_pinscr, w_clear;
+    HWND w_listen_src, w_listen_dst, w_copy, w_pinscr, w_dict, w_clear;
     HFONT w_font, w_font_sm;
     float w_s;
     bool w_topmost;
@@ -1635,7 +1730,65 @@ static struct {
     WCHAR w_act_dst[16];
     WCHAR w_status[160];
     unsigned w_seq;
+    /* 2-pane Offline Dictionary window */
+    HWND dwin;
+    HWND d_search, d_pack, d_store, d_top, d_list, d_def;
+    HWND d_listen, d_pinscr, d_trans, d_copy;
+    HFONT d_font, d_font_sm;
+    float d_s;
+    bool d_topmost;
+    bool d_ignore_change;
+    Str d_def_text;
+    WCHAR d_word[128];
+    WCHAR d_src[16];
+    WCHAR d_status[180];
 } TH;
+
+static DictEngine *th_dict_ensure_locked(void)
+{
+    if (!TH.dict_inited) {
+        TH.dict_eng = dict_open(TH.cfg.dict_disabled);
+        TH.dict_inited = true;
+    }
+    return TH.dict_eng;
+}
+
+static void th_dict_release(void)
+{
+    AcquireSRWLockExclusive(&TH.dict_lock);
+    dict_close(TH.dict_eng);
+    TH.dict_eng = NULL;
+    TH.dict_inited = false;
+    ReleaseSRWLockExclusive(&TH.dict_lock);
+}
+
+static bool th_dict_lookup_locked(const WCHAR *text, Str *out, WCHAR *pack, int pcap, WCHAR *src, int scap, bool *has_packs)
+{
+    AcquireSRWLockExclusive(&TH.dict_lock);
+    DictEngine *eng = th_dict_ensure_locked();
+    if (has_packs) *has_packs = eng && dict_pack_count(eng) > 0;
+    bool ok = eng && dict_lookup(eng, NULL, text, out, pack, pcap, src, scap);
+    ReleaseSRWLockExclusive(&TH.dict_lock);
+    return ok;
+}
+
+static void open_dict_store_settings(void)
+{
+    WCHAR exe[MAX_PATH];
+    if (!GetModuleFileNameW(NULL, exe, COUNTOF(exe)))
+        return;
+    Str cmd = {0};
+    str_add_quoted(&cmd, exe);
+    str_add(&cmd, L" --settings dict");
+    STARTUPINFOW si = {sizeof si};
+    PROCESS_INFORMATION pi;
+    AllowSetForegroundWindow(ASFW_ANY);
+    if (cmd.p && CreateProcessW(exe, cmd.p, NULL, NULL, FALSE, 0, NULL, NULL, &si, &pi)) {
+        CloseHandle(pi.hThread);
+        CloseHandle(pi.hProcess);
+    }
+    str_free(&cmd);
+}
 
 static bool detect_dark_theme(int theme)
 {
@@ -1740,6 +1893,7 @@ static void fill_svc_combo(HWND cb, int svc)
     SendMessageW(cb, CB_RESETCONTENT, 0, 0);
     SendMessageW(cb, CB_ADDSTRING, 0, (LPARAM)T(TR_SVC_GOOGLE));
     SendMessageW(cb, CB_ADDSTRING, 0, (LPARAM)T(TR_SVC_MYMEMORY));
+    SendMessageW(cb, CB_ADDSTRING, 0, (LPARAM)T(TR_SVC_DICT));
     SendMessageW(cb, CB_SETCURSEL, (WPARAM)CLAMPI(svc, 0, TR_SVC_COUNT - 1), 0);
 }
 
@@ -1767,7 +1921,7 @@ static void pin_to_screen(const WCHAR *text)
 static DWORD WINAPI trans_worker(void *arg)
 {
     AsyncTrans *a = arg;
-    translate_run(a->service, a->src, a->dst, a->alt, a->cfg_dst, a->text, &a->res);
+    translate_run(a->service, a->src, a->dst, a->alt, a->cfg_dst, a->text, a->attach_dict, &a->res);
     PostMessageW(TH.hub, WM_APP_TR_RESULT, 0, (LPARAM)a);
     return 0;
 }
@@ -1798,6 +1952,7 @@ static void start_translate(int which, const WCHAR *text)
     }
     a->which = which;
     a->text = trimmed;
+    a->attach_dict = TH.cfg.dict_in_translate;
     if (which == 0) {
         a->seq = ++TH.p_seq;
         a->service = (int)SendMessageW(TH.p_svc, CB_GETCURSEL, 0, 0);
@@ -1830,6 +1985,7 @@ static void start_translate(int which, const WCHAR *text)
 
 /* ---- Forward declarations ---- */
 static void main_win_open(const WCHAR *text);
+static void dict_win_open(const WCHAR *word);
 
 /* ---- Popup Window (`sniplite.trans.popup`) ---- */
 
@@ -1842,19 +1998,21 @@ static void popup_layout(void)
     float s = TH.p_s;
     int pad = sc(s, 8), top_h = sc(s, 36), bot_h = sc(s, 38);
     int ch = sc(s, 23), cy = (top_h - ch) / 2, gap = sc(s, 5);
-    /* Top bar: [Src] [⇄] [Dst] [Svc] ... [Pin] [Win] [×] */
-    int cw_close = sc(s, 24), cw_exp = sc(s, 56), cw_pin = sc(s, 62);
+    /* Top bar: [Src] [⇄] [Dst] [Svc] ... [Pin] [Dict] [Win] [×] */
+    int cw_close = sc(s, 24), cw_exp = sc(s, 52), cw_dict = sc(s, 52), cw_pin = sc(s, 56);
     int right_x = rc.right - pad;
     right_x -= cw_close;
     SetWindowPos(TH.p_close, NULL, right_x, cy, cw_close, ch, SWP_NOZORDER | SWP_NOACTIVATE);
     right_x -= gap + cw_exp;
     SetWindowPos(TH.p_expand, NULL, right_x, cy, cw_exp, ch, SWP_NOZORDER | SWP_NOACTIVATE);
+    right_x -= gap + cw_dict;
+    SetWindowPos(TH.p_dict, NULL, right_x, cy, cw_dict, ch, SWP_NOZORDER | SWP_NOACTIVATE);
     right_x -= gap + cw_pin;
     SetWindowPos(TH.p_pinpop, NULL, right_x, cy, cw_pin, ch, SWP_NOZORDER | SWP_NOACTIVATE);
 
-    int avail = MAXI(sc(s, 200), right_x - pad - gap);
-    int sw_w = sc(s, 26), svc_w = CLAMPI(avail * 26 / 100, sc(s, 72), sc(s, 96));
-    int lang_w = MAXI(sc(s, 60), (avail - sw_w - svc_w - gap * 3) / 2);
+    int avail = MAXI(sc(s, 180), right_x - pad - gap);
+    int sw_w = sc(s, 24), svc_w = CLAMPI(avail * 28 / 100, sc(s, 68), sc(s, 102));
+    int lang_w = MAXI(sc(s, 54), (avail - sw_w - svc_w - gap * 3) / 2);
     int x = pad;
     SetWindowPos(TH.p_src, NULL, x, cy, lang_w, sc(s, 220), SWP_NOZORDER | SWP_NOACTIVATE);
     x += lang_w + gap;
@@ -2068,6 +2226,13 @@ static LRESULT CALLBACK popup_proc(HWND h, UINT m, WPARAM wp, LPARAM lp)
         case PID_PIN_POP:
             TH.p_pinned = SendMessageW(TH.p_pinpop, BM_GETCHECK, 0, 0) == BST_CHECKED;
             break;
+        case PID_DICT: {
+            WCHAR *txt = TH.p_input ? wcs_dup(TH.p_input, -1) : NULL;
+            ShowWindow(h, SW_HIDE);
+            dict_win_open(txt ? txt : L"");
+            mem_free(txt);
+            break;
+        }
         case PID_EXPAND: {
             WCHAR *txt = TH.p_input ? wcs_dup(TH.p_input, -1) : NULL;
             ShowWindow(h, SW_HIDE);
@@ -2147,6 +2312,7 @@ static void popup_ensure(float s)
     TH.p_svc     = CreateWindowExW(0, L"COMBOBOX", NULL, cb, 0, 0, 0, 0, TH.pop, (HMENU)(INT_PTR)PID_SVC, TH.inst, NULL);
     TH.p_pinpop  = CreateWindowExW(0, L"BUTTON", T(TR_BTN_TOP), WS_CHILD | WS_VISIBLE | WS_TABSTOP | BS_AUTOCHECKBOX | BS_PUSHLIKE,
                                    0, 0, 0, 0, TH.pop, (HMENU)(INT_PTR)PID_PIN_POP, TH.inst, NULL);
+    TH.p_dict    = CreateWindowExW(0, L"BUTTON", T(D_BTN_DICT), btn, 0, 0, 0, 0, TH.pop, (HMENU)(INT_PTR)PID_DICT, TH.inst, NULL);
     TH.p_expand  = CreateWindowExW(0, L"BUTTON", T(TR_BTN_EXPAND), btn, 0, 0, 0, 0, TH.pop, (HMENU)(INT_PTR)PID_EXPAND, TH.inst, NULL);
     TH.p_close   = CreateWindowExW(0, L"BUTTON", L"\x00D7", btn, 0, 0, 0, 0, TH.pop, (HMENU)(INT_PTR)PID_CLOSE, TH.inst, NULL);
     TH.p_edit    = CreateWindowExW(0, L"EDIT", NULL,
@@ -2158,7 +2324,7 @@ static void popup_ensure(float s)
     TH.p_copy    = CreateWindowExW(0, L"BUTTON", T(TR_BTN_COPY), WS_CHILD | WS_VISIBLE | WS_TABSTOP | BS_DEFPUSHBUTTON,
                                    0, 0, 0, 0, TH.pop, (HMENU)(INT_PTR)PID_COPY, TH.inst, NULL);
 
-    HWND ctls[] = {TH.p_src, TH.p_swap, TH.p_dst, TH.p_svc, TH.p_pinpop, TH.p_expand, TH.p_close,
+    HWND ctls[] = {TH.p_src, TH.p_swap, TH.p_dst, TH.p_svc, TH.p_pinpop, TH.p_dict, TH.p_expand, TH.p_close,
                    TH.p_listen, TH.p_pinscr, TH.p_replace, TH.p_copy};
     for (int i = 0; i < COUNTOF(ctls); i++) {
         SendMessageW(ctls[i], WM_SETFONT, (WPARAM)TH.p_font_sm, 0);
@@ -2255,10 +2421,10 @@ static void main_win_layout(void)
     x += w_lang + gap;
     SetWindowPos(TH.w_svc, NULL, x, y1, w_svc, sc(s, 120), SWP_NOZORDER | SWP_NOACTIVATE);
 
-    /* Middle toolbar row 2: [Listen src] [Listen dst] [Copy] [Pin] [Clear] */
+    /* Middle toolbar row 2: [Listen src] [Listen dst] [Copy] [Pin] [Dict] ... [Clear] */
     int y2 = y1 + bar1_h;
     int bch = sc(s, 23);
-    int bw1 = sc(s, 78), bw2 = sc(s, 78), bw3 = sc(s, 72), bw4 = sc(s, 58), bw5 = sc(s, 56);
+    int bw1 = sc(s, 74), bw2 = sc(s, 74), bw3 = sc(s, 68), bw4 = sc(s, 54), bw_dict = sc(s, 60), bw5 = sc(s, 54);
     x = pad;
     SetWindowPos(TH.w_listen_src, NULL, x, y2, bw1, bch, SWP_NOZORDER | SWP_NOACTIVATE);
     x += bw1 + gap;
@@ -2267,6 +2433,8 @@ static void main_win_layout(void)
     SetWindowPos(TH.w_copy, NULL, x, y2, bw3, bch, SWP_NOZORDER | SWP_NOACTIVATE);
     x += bw3 + gap;
     SetWindowPos(TH.w_pinscr, NULL, x, y2, bw4, bch, SWP_NOZORDER | SWP_NOACTIVATE);
+    x += bw4 + gap;
+    SetWindowPos(TH.w_dict, NULL, x, y2, bw_dict, bch, SWP_NOZORDER | SWP_NOACTIVATE);
     SetWindowPos(TH.w_clear, NULL, rc.right - pad - bw5, y2, bw5, bch, SWP_NOZORDER | SWP_NOACTIVATE);
 
     /* Bottom result edit */
@@ -2411,6 +2579,12 @@ static LRESULT CALLBACK main_win_proc(HWND h, UINT m, WPARAM wp, LPARAM lp)
             if (TH.w_clean.n)
                 pin_to_screen(TH.w_clean.p);
             break;
+        case WID_DICT: {
+            WCHAR *t = get_edit_text(TH.w_src_edit);
+            dict_win_open(t ? t : L"");
+            mem_free(t);
+            break;
+        }
         case WID_CLEAR:
             TH.w_ignore_change = true;
             SetWindowTextW(TH.w_src_edit, L"");
@@ -2501,13 +2675,14 @@ static void main_win_ensure(float s)
     TH.w_listen_dst = CreateWindowExW(0, L"BUTTON", T(TR_BTN_LISTEN_DST), btn, 0, 0, 0, 0, TH.win, (HMENU)(INT_PTR)WID_LISTEN_DST, TH.inst, NULL);
     TH.w_copy       = CreateWindowExW(0, L"BUTTON", T(TR_BTN_COPY), btn, 0, 0, 0, 0, TH.win, (HMENU)(INT_PTR)WID_COPY, TH.inst, NULL);
     TH.w_pinscr     = CreateWindowExW(0, L"BUTTON", T(TR_BTN_PIN), btn, 0, 0, 0, 0, TH.win, (HMENU)(INT_PTR)WID_PIN_SCR, TH.inst, NULL);
+    TH.w_dict       = CreateWindowExW(0, L"BUTTON", T(D_BTN_DICT), btn, 0, 0, 0, 0, TH.win, (HMENU)(INT_PTR)WID_DICT, TH.inst, NULL);
     TH.w_clear      = CreateWindowExW(0, L"BUTTON", T(TR_BTN_CLEAR), btn, 0, 0, 0, 0, TH.win, (HMENU)(INT_PTR)WID_CLEAR, TH.inst, NULL);
     TH.w_dst_edit   = CreateWindowExW(WS_EX_CLIENTEDGE, L"EDIT", NULL,
                                       WS_CHILD | WS_VISIBLE | WS_TABSTOP | WS_VSCROLL | ES_MULTILINE | ES_AUTOVSCROLL | ES_READONLY | ES_NOHIDESEL,
                                       0, 0, 0, 0, TH.win, (HMENU)(INT_PTR)WID_DST_EDIT, TH.inst, NULL);
 
     HWND ctls[] = {TH.w_src_lang, TH.w_swap, TH.w_dst_lang, TH.w_svc, TH.w_go, TH.w_top,
-                   TH.w_listen_src, TH.w_listen_dst, TH.w_copy, TH.w_pinscr, TH.w_clear};
+                   TH.w_listen_src, TH.w_listen_dst, TH.w_copy, TH.w_pinscr, TH.w_dict, TH.w_clear};
     for (int i = 0; i < COUNTOF(ctls); i++) {
         SendMessageW(ctls[i], WM_SETFONT, (WPARAM)TH.w_font_sm, 0);
         apply_control_theme(ctls[i]);
@@ -2553,13 +2728,451 @@ static void main_win_open(const WCHAR *text)
         main_win_translate_now();
 }
 
+/* ---- 2-Pane Offline Dictionary Window (`sniplite.trans.dict`) ---- */
+
+static void dict_selected_pack_id(WCHAR *out, int cap)
+{
+    out[0] = 0;
+    if (!TH.d_pack)
+        return;
+    int idx = (int)SendMessageW(TH.d_pack, CB_GETCURSEL, 0, 0);
+    if (idx <= 0)
+        return; /* 0 = All enabled packs */
+    AcquireSRWLockExclusive(&TH.dict_lock);
+    DictEngine *eng = th_dict_ensure_locked();
+    int seen = 0;
+    for (int i = 0; eng && i < dict_pack_count(eng); i++) {
+        const DictPackInfo *p = dict_pack_at(eng, i);
+        if (!p->enabled)
+            continue;
+        if (++seen == idx) {
+            lstrcpynW(out, p->id, cap);
+            break;
+        }
+    }
+    ReleaseSRWLockExclusive(&TH.dict_lock);
+}
+
+static void dict_fill_pack_combo(void)
+{
+    if (!TH.d_pack)
+        return;
+    WCHAR prev[64] = L"";
+    dict_selected_pack_id(prev, COUNTOF(prev));
+    SendMessageW(TH.d_pack, CB_RESETCONTENT, 0, 0);
+    SendMessageW(TH.d_pack, CB_ADDSTRING, 0, (LPARAM)T(D_ALL_PACKS));
+    int sel = 0, enabled_cnt = 0;
+    AcquireSRWLockExclusive(&TH.dict_lock);
+    DictEngine *eng = th_dict_ensure_locked();
+    for (int i = 0; eng && i < dict_pack_count(eng); i++) {
+        const DictPackInfo *p = dict_pack_at(eng, i);
+        if (!p->enabled)
+            continue;
+        enabled_cnt++;
+        SendMessageW(TH.d_pack, CB_ADDSTRING, 0, (LPARAM)p->name);
+        if (prev[0] && arg_eq(prev, p->id))
+            sel = enabled_cnt;
+    }
+    ReleaseSRWLockExclusive(&TH.dict_lock);
+    SendMessageW(TH.d_pack, CB_SETCURSEL, (WPARAM)sel, 0);
+}
+
+static void dict_suggest_cb(const WCHAR *word, void *ctx)
+{
+    (void)ctx;
+    SendMessageW(TH.d_list, LB_ADDSTRING, 0, (LPARAM)word);
+}
+
+static void dict_show_word(const WCHAR *word)
+{
+    if (!TH.dwin)
+        return;
+    WCHAR pack_id[64] = L"", mpack[128] = L"", msrc[16] = L"";
+    dict_selected_pack_id(pack_id, COUNTOF(pack_id));
+
+    Str res = {0};
+    int npacks = 0;
+    bool found = false;
+    AcquireSRWLockExclusive(&TH.dict_lock);
+    DictEngine *eng = th_dict_ensure_locked();
+    npacks = eng ? dict_pack_count(eng) : 0;
+    if (eng && word && *word)
+        found = dict_lookup(eng, pack_id[0] ? pack_id : NULL, word, &res, mpack, COUNTOF(mpack), msrc, COUNTOF(msrc));
+    ReleaseSRWLockExclusive(&TH.dict_lock);
+
+    str_free(&TH.d_def_text);
+    lstrcpynW(TH.d_word, word ? word : L"", COUNTOF(TH.d_word));
+    lstrcpynW(TH.d_src, msrc[0] ? msrc : guess_lang(TH.d_word, L"vi"), COUNTOF(TH.d_src));
+
+    if (npacks == 0) {
+        SetWindowTextW(TH.d_def, T(D_NO_PACKS));
+        wsprintfW(TH.d_status, T(D_PACKS_LOADED), 0);
+    } else if (!word || !*word) {
+        SetWindowTextW(TH.d_def, L"");
+        wsprintfW(TH.d_status, T(D_PACKS_LOADED), npacks);
+    } else if (found && res.n) {
+        TH.d_def_text = res;
+        memset(&res, 0, sizeof res);
+        SetWindowTextW(TH.d_def, TH.d_def_text.p);
+        lstrcpynW(TH.d_status, mpack[0] ? mpack : T(TR_SVC_DICT), COUNTOF(TH.d_status));
+    } else {
+        SetWindowTextW(TH.d_def, T(D_NOT_FOUND));
+        wsprintfW(TH.d_status, T(D_PACKS_LOADED), npacks);
+    }
+    str_free(&res);
+    InvalidateRect(TH.dwin, NULL, FALSE);
+}
+
+static void dict_on_query_change(bool lookup_now)
+{
+    if (!TH.dwin)
+        return;
+    WCHAR *q = get_edit_text(TH.d_search);
+    WCHAR *trimmed = trim_dup(q);
+    mem_free(q);
+
+    WCHAR pack_id[64] = L"";
+    dict_selected_pack_id(pack_id, COUNTOF(pack_id));
+
+    SendMessageW(TH.d_list, WM_SETREDRAW, FALSE, 0);
+    SendMessageW(TH.d_list, LB_RESETCONTENT, 0, 0);
+    int npacks = 0, nsug = 0;
+    AcquireSRWLockExclusive(&TH.dict_lock);
+    DictEngine *eng = th_dict_ensure_locked();
+    npacks = eng ? dict_pack_count(eng) : 0;
+    if (eng && npacks > 0)
+        nsug = dict_suggest(eng, pack_id[0] ? pack_id : NULL, trimmed ? trimmed : L"", 50, dict_suggest_cb, NULL);
+    ReleaseSRWLockExclusive(&TH.dict_lock);
+    SendMessageW(TH.d_list, WM_SETREDRAW, TRUE, 0);
+    InvalidateRect(TH.d_list, NULL, TRUE);
+
+    if (npacks == 0) {
+        dict_show_word(L"");
+    } else if (trimmed && *trimmed) {
+        /* Try exact/morphological lookup first; if none while typing, preview top suggestion */
+        WCHAR mpack[128] = L"", msrc[16] = L"";
+        Str res = {0};
+        AcquireSRWLockExclusive(&TH.dict_lock);
+        DictEngine *e2 = th_dict_ensure_locked();
+        bool exact = e2 && dict_lookup(e2, pack_id[0] ? pack_id : NULL, trimmed, &res, mpack, COUNTOF(mpack), msrc, COUNTOF(msrc));
+        ReleaseSRWLockExclusive(&TH.dict_lock);
+        if (exact && res.n) {
+            str_free(&TH.d_def_text);
+            TH.d_def_text = res;
+            memset(&res, 0, sizeof res);
+            lstrcpynW(TH.d_word, trimmed, COUNTOF(TH.d_word));
+            lstrcpynW(TH.d_src, msrc[0] ? msrc : guess_lang(trimmed, L"vi"), COUNTOF(TH.d_src));
+            SetWindowTextW(TH.d_def, TH.d_def_text.p);
+            lstrcpynW(TH.d_status, mpack[0] ? mpack : T(TR_SVC_DICT), COUNTOF(TH.d_status));
+            if (nsug > 0) SendMessageW(TH.d_list, LB_SETCURSEL, 0, 0);
+            InvalidateRect(TH.dwin, NULL, FALSE);
+        } else if (!lookup_now && nsug > 0) {
+            WCHAR top[128] = L"";
+            SendMessageW(TH.d_list, LB_SETCURSEL, 0, 0);
+            SendMessageW(TH.d_list, LB_GETTEXT, 0, (LPARAM)top);
+            dict_show_word(top);
+        } else {
+            dict_show_word(trimmed);
+        }
+        str_free(&res);
+    } else {
+        dict_show_word(L"");
+    }
+    mem_free(trimmed);
+}
+
+static void dict_win_layout(void)
+{
+    if (!TH.dwin)
+        return;
+    RECT rc;
+    GetClientRect(TH.dwin, &rc);
+    float s = TH.d_s;
+    int pad = sc(s, 10), gap = sc(s, 6);
+    int top_h = sc(s, 36), bot_h = sc(s, 38), ch = sc(s, 24);
+    int ty = (top_h - ch) / 2;
+
+    int w_top = sc(s, 64), w_store = sc(s, 96), w_pack = CLAMPI(rc.right * 26 / 100, sc(s, 130), sc(s, 200));
+    int rx = rc.right - pad;
+    rx -= w_top;
+    SetWindowPos(TH.d_top, NULL, rx, ty, w_top, ch, SWP_NOZORDER | SWP_NOACTIVATE);
+    rx -= gap + w_store;
+    SetWindowPos(TH.d_store, NULL, rx, ty, w_store, ch, SWP_NOZORDER | SWP_NOACTIVATE);
+    rx -= gap + w_pack;
+    SetWindowPos(TH.d_pack, NULL, rx, ty, w_pack, sc(s, 200), SWP_NOZORDER | SWP_NOACTIVATE);
+    int w_search = MAXI(sc(s, 100), rx - pad - gap);
+    SetWindowPos(TH.d_search, NULL, pad, ty, w_search, ch, SWP_NOZORDER | SWP_NOACTIVATE);
+
+    /* Body split-pane: left suggestion listbox + right definition viewer */
+    int body_y = top_h + sc(s, 4);
+    int body_h = MAXI(sc(s, 80), rc.bottom - top_h - bot_h - sc(s, 8));
+    int list_w = CLAMPI((rc.right - pad * 2) * 32 / 100, sc(s, 150), sc(s, 240));
+    SetWindowPos(TH.d_list, NULL, pad, body_y, list_w, body_h, SWP_NOZORDER | SWP_NOACTIVATE);
+    int def_x = pad + list_w + gap;
+    SetWindowPos(TH.d_def, NULL, def_x, body_y, MAXI(sc(s, 120), rc.right - def_x - pad), body_h, SWP_NOZORDER | SWP_NOACTIVATE);
+
+    /* Bottom bar: status on left, [Listen] [Pin] [Translate] [Copy] on right */
+    int by = rc.bottom - bot_h + (bot_h - ch) / 2;
+    int bw_copy = sc(s, 72), bw_tr = sc(s, 62), bw_pin = sc(s, 54), bw_lis = sc(s, 54);
+    int brx = rc.right - pad;
+    brx -= bw_copy;
+    SetWindowPos(TH.d_copy, NULL, brx, by, bw_copy, ch, SWP_NOZORDER | SWP_NOACTIVATE);
+    brx -= gap + bw_tr;
+    SetWindowPos(TH.d_trans, NULL, brx, by, bw_tr, ch, SWP_NOZORDER | SWP_NOACTIVATE);
+    brx -= gap + bw_pin;
+    SetWindowPos(TH.d_pinscr, NULL, brx, by, bw_pin, ch, SWP_NOZORDER | SWP_NOACTIVATE);
+    brx -= gap + bw_lis;
+    SetWindowPos(TH.d_listen, NULL, brx, by, bw_lis, ch, SWP_NOZORDER | SWP_NOACTIVATE);
+}
+
+static void dict_win_paint(HWND h)
+{
+    PAINTSTRUCT ps;
+    HDC dc = BeginPaint(h, &ps);
+    RECT rc;
+    GetClientRect(h, &rc);
+    float s = TH.d_s;
+    int top_h = sc(s, 36), bot_h = sc(s, 38);
+    FillRect(dc, &rc, TH.pal.br_bg);
+    RECT top = {0, 0, rc.right, top_h};
+    RECT bot = {0, rc.bottom - bot_h, rc.right, rc.bottom};
+    FillRect(dc, &top, TH.pal.br_bar);
+    FillRect(dc, &bot, TH.pal.br_bar);
+    HBRUSH line = CreateSolidBrush(TH.pal.border);
+    RECT l1 = {0, top_h - 1, rc.right, top_h};
+    RECT l2 = {0, bot.top, rc.right, bot.top + 1};
+    FillRect(dc, &l1, line);
+    FillRect(dc, &l2, line);
+    DeleteObject(line);
+    if (TH.d_status[0]) {
+        HGDIOBJ of = SelectObject(dc, TH.d_font_sm);
+        SetBkMode(dc, TRANSPARENT);
+        SetTextColor(dc, TH.pal.subtext);
+        RECT sr = {sc(s, 10), bot.top, MAXI(sc(s, 80), rc.right - sc(s, 276)), bot.bottom};
+        DrawTextW(dc, TH.d_status, -1, &sr, DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX | DT_END_ELLIPSIS);
+        SelectObject(dc, of);
+    }
+    EndPaint(h, &ps);
+}
+
+static void dict_win_copy(void)
+{
+    if (!TH.d_def_text.n)
+        return;
+    if (clip_put_text(TH.dwin, TH.d_def_text.p)) {
+        lstrcpynW(TH.d_status, T(TR_COPIED), COUNTOF(TH.d_status));
+        InvalidateRect(TH.dwin, NULL, FALSE);
+    }
+}
+
+static LRESULT CALLBACK dict_win_proc(HWND h, UINT m, WPARAM wp, LPARAM lp)
+{
+    switch (m) {
+    case WM_ERASEBKGND:
+        return 1;
+    case WM_PAINT:
+        dict_win_paint(h);
+        return 0;
+    case WM_SIZE:
+        dict_win_layout();
+        InvalidateRect(h, NULL, FALSE);
+        return 0;
+    case WM_GETMINMAXINFO: {
+        MINMAXINFO *mm = (MINMAXINFO *)lp;
+        mm->ptMinTrackSize.x = sc(TH.d_s, 540);
+        mm->ptMinTrackSize.y = sc(TH.d_s, 360);
+        return 0;
+    }
+    case WM_CTLCOLOREDIT:
+    case WM_CTLCOLORLISTBOX:
+    case WM_CTLCOLORSTATIC:
+        SetTextColor((HDC)wp, TH.pal.text);
+        SetBkColor((HDC)wp, TH.pal.edit_bg);
+        return (LRESULT)TH.pal.br_edit;
+    case WM_CTLCOLORBTN:
+        SetTextColor((HDC)wp, TH.pal.text);
+        SetBkColor((HDC)wp, TH.pal.bar);
+        return (LRESULT)TH.pal.br_bar;
+    case WM_APP_TR_TTS:
+        lstrcpynW(TH.d_status, T(TR_TTS_FAILED), COUNTOF(TH.d_status));
+        InvalidateRect(h, NULL, FALSE);
+        return 0;
+    case WM_COMMAND: {
+        int id = LOWORD(wp), code = HIWORD(wp);
+        if (id == DID_SEARCH && code == EN_CHANGE && !TH.d_ignore_change) {
+            dict_on_query_change(false);
+            return 0;
+        }
+        if (id == DID_PACK && code == CBN_SELCHANGE) {
+            dict_on_query_change(true);
+            return 0;
+        }
+        if (id == DID_LIST && (code == LBN_SELCHANGE || code == LBN_DBLCLK)) {
+            int sel = (int)SendMessageW(TH.d_list, LB_GETCURSEL, 0, 0);
+            if (sel >= 0) {
+                WCHAR w[128] = L"";
+                SendMessageW(TH.d_list, LB_GETTEXT, (WPARAM)sel, (LPARAM)w);
+                if (w[0]) {
+                    if (code == LBN_DBLCLK) {
+                        TH.d_ignore_change = true;
+                        SetWindowTextW(TH.d_search, w);
+                        TH.d_ignore_change = false;
+                    }
+                    dict_show_word(w);
+                }
+            }
+            return 0;
+        }
+        if (code != BN_CLICKED)
+            return 0;
+        switch (id) {
+        case DID_STORE:
+            open_dict_store_settings();
+            break;
+        case DID_TOP:
+            TH.d_topmost = SendMessageW(TH.d_top, BM_GETCHECK, 0, 0) == BST_CHECKED;
+            SetWindowPos(h, TH.d_topmost ? HWND_TOPMOST : HWND_NOTOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE);
+            break;
+        case DID_LISTEN:
+            if (TH.d_word[0])
+                tts_speak(TH.d_src, TH.d_word, h);
+            break;
+        case DID_PIN_SCR:
+            if (TH.d_def_text.n)
+                pin_to_screen(TH.d_def_text.p);
+            break;
+        case DID_TRANS: {
+            WCHAR *t = get_edit_text(TH.d_search);
+            main_win_open(TH.d_word[0] ? TH.d_word : (t ? t : L""));
+            mem_free(t);
+            break;
+        }
+        case DID_COPY:
+            dict_win_copy();
+            break;
+        }
+        return 0;
+    }
+    case WM_CLOSE:
+        ShowWindow(h, SW_HIDE);
+        return 0;
+    }
+    return DefWindowProcW(h, m, wp, lp);
+}
+
+static void dict_win_destroy(void)
+{
+    if (TH.dwin) {
+        DestroyWindow(TH.dwin);
+        TH.dwin = NULL;
+    }
+    if (TH.d_font) { DeleteObject(TH.d_font); TH.d_font = NULL; }
+    if (TH.d_font_sm) { DeleteObject(TH.d_font_sm); TH.d_font_sm = NULL; }
+}
+
+static void dict_win_ensure(float s)
+{
+    if (TH.dwin)
+        return;
+    WNDCLASSW wc = {0};
+    wc.lpfnWndProc = dict_win_proc;
+    wc.hInstance = TH.inst;
+    wc.hCursor = LoadCursorW(NULL, IDC_ARROW);
+    wc.hIcon = LoadImageW(TH.inst, MAKEINTRESOURCEW(IDI_APP), IMAGE_ICON, 0, 0, LR_DEFAULTSIZE);
+    wc.lpszClassName = TR_DICT_CLASS;
+    RegisterClassW(&wc);
+
+    TH.d_s = s;
+    TH.d_font = make_font(s, 15.f);
+    TH.d_font_sm = make_font(s, 12.f);
+    int ww = sc(s, 720), wh = sc(s, 480);
+    POINT pt;
+    GetCursorPos(&pt);
+    MONITORINFO mi = {sizeof mi};
+    GetMonitorInfoW(MonitorFromPoint(pt, MONITOR_DEFAULTTONEAREST), &mi);
+    int x = mi.rcWork.left + (mi.rcWork.right - mi.rcWork.left - ww) / 2;
+    int y = mi.rcWork.top + (mi.rcWork.bottom - mi.rcWork.top - wh) / 2;
+
+    TH.dwin = CreateWindowExW(WS_EX_APPWINDOW | WS_EX_CONTROLPARENT, TR_DICT_CLASS, T(D_TITLE),
+                              WS_OVERLAPPEDWINDOW | WS_CLIPCHILDREN, x, y, ww, wh, NULL, NULL, TH.inst, NULL);
+    if (!TH.dwin)
+        return;
+    BOOL dark = TH.pal.dark ? TRUE : FALSE;
+    DwmSetWindowAttribute(TH.dwin, DWMWA_USE_IMMERSIVE_DARK_MODE, &dark, sizeof dark);
+
+    DWORD btn = WS_CHILD | WS_VISIBLE | WS_TABSTOP | BS_PUSHBUTTON;
+    TH.d_search = CreateWindowExW(WS_EX_CLIENTEDGE, L"EDIT", NULL,
+                                  WS_CHILD | WS_VISIBLE | WS_TABSTOP | ES_AUTOHSCROLL,
+                                  0, 0, 0, 0, TH.dwin, (HMENU)(INT_PTR)DID_SEARCH, TH.inst, NULL);
+    TH.d_pack   = CreateWindowExW(0, L"COMBOBOX", NULL,
+                                  WS_CHILD | WS_VISIBLE | WS_TABSTOP | CBS_DROPDOWNLIST | WS_VSCROLL,
+                                  0, 0, 0, 0, TH.dwin, (HMENU)(INT_PTR)DID_PACK, TH.inst, NULL);
+    TH.d_store  = CreateWindowExW(0, L"BUTTON", T(D_STORE_BTN), btn, 0, 0, 0, 0, TH.dwin, (HMENU)(INT_PTR)DID_STORE, TH.inst, NULL);
+    TH.d_top    = CreateWindowExW(0, L"BUTTON", T(TR_BTN_TOP), WS_CHILD | WS_VISIBLE | WS_TABSTOP | BS_AUTOCHECKBOX | BS_PUSHLIKE,
+                                  0, 0, 0, 0, TH.dwin, (HMENU)(INT_PTR)DID_TOP, TH.inst, NULL);
+    TH.d_list   = CreateWindowExW(WS_EX_CLIENTEDGE, L"LISTBOX", NULL,
+                                  WS_CHILD | WS_VISIBLE | WS_TABSTOP | WS_VSCROLL | LBS_NOTIFY | LBS_NOINTEGRALHEIGHT,
+                                  0, 0, 0, 0, TH.dwin, (HMENU)(INT_PTR)DID_LIST, TH.inst, NULL);
+    TH.d_def    = CreateWindowExW(WS_EX_CLIENTEDGE, L"EDIT", NULL,
+                                  WS_CHILD | WS_VISIBLE | WS_TABSTOP | WS_VSCROLL | ES_MULTILINE | ES_AUTOVSCROLL | ES_READONLY | ES_NOHIDESEL,
+                                  0, 0, 0, 0, TH.dwin, (HMENU)(INT_PTR)DID_DEF, TH.inst, NULL);
+    TH.d_listen = CreateWindowExW(0, L"BUTTON", T(TR_BTN_LISTEN), btn, 0, 0, 0, 0, TH.dwin, (HMENU)(INT_PTR)DID_LISTEN, TH.inst, NULL);
+    TH.d_pinscr = CreateWindowExW(0, L"BUTTON", T(TR_BTN_PIN), btn, 0, 0, 0, 0, TH.dwin, (HMENU)(INT_PTR)DID_PIN_SCR, TH.inst, NULL);
+    TH.d_trans  = CreateWindowExW(0, L"BUTTON", T(TR_BTN_TRANSLATE), btn, 0, 0, 0, 0, TH.dwin, (HMENU)(INT_PTR)DID_TRANS, TH.inst, NULL);
+    TH.d_copy   = CreateWindowExW(0, L"BUTTON", T(TR_BTN_COPY), WS_CHILD | WS_VISIBLE | WS_TABSTOP | BS_DEFPUSHBUTTON,
+                                  0, 0, 0, 0, TH.dwin, (HMENU)(INT_PTR)DID_COPY, TH.inst, NULL);
+
+    HWND sm[] = {TH.d_pack, TH.d_store, TH.d_top, TH.d_listen, TH.d_pinscr, TH.d_trans, TH.d_copy};
+    for (int i = 0; i < COUNTOF(sm); i++) {
+        SendMessageW(sm[i], WM_SETFONT, (WPARAM)TH.d_font_sm, 0);
+        apply_control_theme(sm[i]);
+    }
+    SendMessageW(TH.d_search, WM_SETFONT, (WPARAM)TH.d_font, 0);
+    SendMessageW(TH.d_search, EM_SETCUEBANNER, TRUE, (LPARAM)T(D_SEARCH_HINT));
+    SendMessageW(TH.d_list, WM_SETFONT, (WPARAM)TH.d_font, 0);
+    SendMessageW(TH.d_def, WM_SETFONT, (WPARAM)TH.d_font, 0);
+    SendMessageW(TH.d_def, EM_SETLIMITTEXT, 0, 0);
+    apply_control_theme(TH.d_search);
+    apply_control_theme(TH.d_list);
+    apply_control_theme(TH.d_def);
+    dict_win_layout();
+}
+
+static void dict_win_open(const WCHAR *word)
+{
+    POINT pt;
+    GetCursorPos(&pt);
+    dict_win_ensure(dpi_scale_at(pt));
+    if (!TH.dwin)
+        return;
+    dict_fill_pack_combo();
+    if (word && *word) {
+        /* Trim to first line (max 120 chars) for dictionary search */
+        WCHAR q[128];
+        int o = 0;
+        for (const WCHAR *p = word; *p && *p != L'\r' && *p != L'\n' && o < 120; p++)
+            q[o++] = *p;
+        q[o] = 0;
+        TH.d_ignore_change = true;
+        SetWindowTextW(TH.d_search, q);
+        TH.d_ignore_change = false;
+    }
+    ShowWindow(TH.dwin, IsIconic(TH.dwin) ? SW_RESTORE : SW_SHOW);
+    SetForegroundWindow(TH.dwin);
+    SetFocus(TH.d_search);
+    SendMessageW(TH.d_search, EM_SETSEL, 0, -1);
+    dict_on_query_change(true);
+}
+
 /* ---- Result handling & Helper hub ---- */
 
 static void on_trans_result(AsyncTrans *a)
 {
     Str disp = {0};
     format_display_text(&a->res, &disp);
-    const WCHAR *svc_name = a->res.service == TR_SVC_MYMEMORY ? T(TR_SVC_MYMEMORY) : T(TR_SVC_GOOGLE);
+    const WCHAR *svc_name = a->res.service == TR_SVC_DICT     ? (a->res.dict_pack[0] ? a->res.dict_pack : T(TR_SVC_DICT))
+                          : a->res.service == TR_SVC_MYMEMORY ? T(TR_SVC_MYMEMORY)
+                                                              : T(TR_SVC_GOOGLE);
 
     if (a->which == 0 && TH.pop && a->seq == TH.p_seq) {
         SetWindowTextW(TH.p_edit, disp.p ? disp.p : L"");
@@ -2632,15 +3245,28 @@ static void on_wire_job(TransWire *w)
         popup_open(text, at, (HWND)(UINT_PTR)w->target);
     } else if (w->op == TR_OP_WINDOW) {
         main_win_open(text);
+    } else if (w->op == TR_OP_DICT) {
+        dict_win_open(text);
+    } else if (w->op == TR_OP_DICT_RELEASE) {
+        th_dict_release();
     } else if (w->op == TR_OP_RELOAD) {
         lang_init(NULL);
         config_load(&TH.cfg);
         palette_update();
+        th_dict_release();
         /* Recreate windows cleanly on next open so new language/theme applies everywhere */
         if (TH.pop && !IsWindowVisible(TH.pop))
             popup_destroy();
         if (TH.win && !IsWindowVisible(TH.win))
             main_win_destroy();
+        if (TH.dwin) {
+            if (IsWindowVisible(TH.dwin)) {
+                dict_fill_pack_combo();
+                dict_on_query_change(true);
+            } else {
+                dict_win_destroy();
+            }
+        }
     } else if (w->op == TR_OP_CLOSE) {
         PostQuitMessage(0);
     }
@@ -2650,7 +3276,8 @@ static void on_wire_job(TransWire *w)
 
 static bool helper_busy(void)
 {
-    return (TH.pop && IsWindowVisible(TH.pop)) || (TH.win && IsWindowVisible(TH.win));
+    return (TH.pop && IsWindowVisible(TH.pop)) || (TH.win && IsWindowVisible(TH.win)) ||
+           (TH.dwin && IsWindowVisible(TH.dwin));
 }
 
 static LRESULT CALLBACK trans_hub_proc(HWND h, UINT m, WPARAM wp, LPARAM lp)
@@ -2706,7 +3333,8 @@ static int trans_cli_run(int argc, WCHAR **argv)
     Str input = {0};
     for (int i = 2; i < argc; i++) {
         if (arg_eq(argv[i], L"--service") && i + 1 < argc) {
-            svc = arg_eq(argv[++i], L"mymemory") ? TR_SVC_MYMEMORY : TR_SVC_GOOGLE;
+            const WCHAR *sv = argv[++i];
+            svc = arg_eq(sv, L"mymemory") ? TR_SVC_MYMEMORY : arg_eq(sv, L"dict") ? TR_SVC_DICT : TR_SVC_GOOGLE;
         } else if (arg_eq(argv[i], L"--from") && i + 1 < argc) {
             lstrcpynW(src, argv[++i], COUNTOF(src));
         } else if (arg_eq(argv[i], L"--to") && i + 1 < argc) {
@@ -2721,8 +3349,11 @@ static int trans_cli_run(int argc, WCHAR **argv)
         str_free(&input);
         return EXIT_USAGE;
     }
+    InitializeSRWLock(&TH.dict_lock);
+    TH.cfg = cfg;
     TransResult r;
-    translate_run(svc, src, dst, cfg.trans_alt, cfg.trans_dst, input.p, &r);
+    translate_run(svc, src, dst, cfg.trans_alt, cfg.trans_dst, input.p, cfg.dict_in_translate, &r);
+    th_dict_release();
     str_free(&input);
     Str out = {0};
     format_display_text(&r, &out);
@@ -2747,6 +3378,7 @@ int trans_helper(int argc, WCHAR **argv)
         return trans_cli_run(argc, argv);
 
     TH.inst = GetModuleHandleW(NULL);
+    InitializeSRWLock(&TH.dict_lock);
     config_load(&TH.cfg);
     palette_update();
 
@@ -2825,6 +3457,48 @@ int trans_helper(int argc, WCHAR **argv)
             if (IsDialogMessageW(TH.win, &m))
                 continue;
         }
+        /* Offline Dictionary window keyboard shortcuts */
+        if (TH.dwin && IsWindowVisible(TH.dwin) && (m.hwnd == TH.dwin || IsChild(TH.dwin, m.hwnd))) {
+            if (m.message == WM_KEYDOWN) {
+                bool ctrl = GetKeyState(VK_CONTROL) < 0;
+                bool shift = GetKeyState(VK_SHIFT) < 0;
+                if (m.wParam == VK_ESCAPE) {
+                    ShowWindow(TH.dwin, SW_HIDE);
+                    continue;
+                }
+                if (m.hwnd == TH.d_search && (m.wParam == VK_DOWN || m.wParam == VK_UP)) {
+                    int cnt = (int)SendMessageW(TH.d_list, LB_GETCOUNT, 0, 0);
+                    if (cnt > 0) {
+                        int cur = (int)SendMessageW(TH.d_list, LB_GETCURSEL, 0, 0);
+                        int nxt = m.wParam == VK_DOWN ? (cur < 0 ? 0 : MINI(cnt - 1, cur + 1)) : MAXI(0, cur - 1);
+                        SendMessageW(TH.d_list, LB_SETCURSEL, (WPARAM)nxt, 0);
+                        WCHAR w[128] = L"";
+                        SendMessageW(TH.d_list, LB_GETTEXT, (WPARAM)nxt, (LPARAM)w);
+                        if (w[0]) dict_show_word(w);
+                    }
+                    continue;
+                }
+                if (m.hwnd == TH.d_search && m.wParam == VK_RETURN) {
+                    dict_on_query_change(true);
+                    continue;
+                }
+                if (ctrl && (m.wParam == 'F' || m.wParam == 'L')) {
+                    SetFocus(TH.d_search);
+                    SendMessageW(TH.d_search, EM_SETSEL, 0, -1);
+                    continue;
+                }
+                if (ctrl && shift && m.wParam == 'C') {
+                    dict_win_copy();
+                    continue;
+                }
+                if (ctrl && m.wParam == 'A' && (m.hwnd == TH.d_search || m.hwnd == TH.d_def)) {
+                    SendMessageW(m.hwnd, EM_SETSEL, 0, -1);
+                    continue;
+                }
+            }
+            if (IsDialogMessageW(TH.dwin, &m))
+                continue;
+        }
         TranslateMessage(&m);
         DispatchMessageW(&m);
     }
@@ -2832,11 +3506,14 @@ int trans_helper(int argc, WCHAR **argv)
     tts_stop();
     if (g_tts_file[0])
         DeleteFileW(g_tts_file);
+    th_dict_release();
     popup_destroy();
     main_win_destroy();
+    dict_win_destroy();
     mem_free(TH.p_input);
     str_free(&TH.p_clean);
     str_free(&TH.w_clean);
+    str_free(&TH.d_def_text);
     if (TH.pal.br_bg) DeleteObject(TH.pal.br_bg);
     if (TH.pal.br_bar) DeleteObject(TH.pal.br_bar);
     if (TH.pal.br_edit) DeleteObject(TH.pal.br_edit);

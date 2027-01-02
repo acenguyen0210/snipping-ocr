@@ -9,6 +9,7 @@
  * background process. */
 #include "settings.h"
 #include "config.h"
+#include "dict.h"
 #include "draw.h"
 #include "image.h"
 #include "resource.h"
@@ -42,8 +43,11 @@ typedef HRESULT(WINAPI *PFN_DrawThemeParentBackground)(HWND, HDC, const RECT *);
 #define WM_APP_OCR_PROGRESS (WM_APP + 25) /* wParam = percent */
 #define WM_APP_OCR_DONE (WM_APP + 26)     /* wParam = OCR_GET_... */
 #define WM_APP_SAVE_FAILED (WM_APP + 27)  /* sniplite.ini could not be written */
+#define WM_APP_DICT_LIST (WM_APP + 28)    /* wParam = fetched_ok, lParam = DictStoreList* */
+#define WM_APP_DICT_PROGRESS (WM_APP + 29)/* wParam = percent */
+#define WM_APP_DICT_DONE (WM_APP + 30)    /* wParam = DICT_GET_... */
 
-enum { PG_GENERAL, PG_CAPTURE, PG_RECORD, PG_HOTKEYS, PG_TRANSLATE, PG_UPDATE, PG_OCR, PG_ABOUT, PG_COUNT };
+enum { PG_GENERAL, PG_CAPTURE, PG_RECORD, PG_HOTKEYS, PG_TRANSLATE, PG_DICT, PG_UPDATE, PG_OCR, PG_ABOUT, PG_COUNT };
 enum { RI_NONE, RI_CLEAR, RI_OK, RI_FAIL, RI_HELP }; /* round icons */
 
 static struct {
@@ -65,6 +69,13 @@ static struct {
     bool ocr_auto;   /* opened to download it: begin at once */
     bool portable;   /* the program by itself, not installed */
     volatile LONG ocr_cancel;
+    /* Dictionary plugin store state */
+    DictStoreList dict_store;
+    bool dict_loaded;
+    bool dict_busy;
+    bool dict_installing;
+    bool dict_filling;
+    volatile LONG dict_cancel;
     HBITMAP qr_bmp;  /* Donate VietQR bitmap */
     POINT at;        /* where it was */
 } S;
@@ -781,6 +792,7 @@ static const Shortcut kShortcuts[] = {
     {2, S_SC_TRANS_POPUP, NULL, 0, HK_TRANS_POPUP},
     {2, S_SC_TRANS_WIN, NULL, 0, HK_TRANS_WIN},
     {2, S_SC_TRANS_DCTRL, NULL, S_K_DOUBLE_CTRL, 0},
+    {2, S_SC_DICT, NULL, 0, HK_DICT},
     {3, S_SC_GROW, NULL, S_K_WHEEL_CAP, 0},
     {3, S_SC_NUDGE, NULL, S_K_ARROWS, 0},
     {3, S_SC_NUDGE10, NULL, S_K_SHIFT_SAME, 0},
@@ -1112,6 +1124,334 @@ static void ocr_done(int result)
         daemon_cmd(L"_reload", NULL); /* its toolbar gets the text buttons */
 }
 
+/* ---- dictionary plugin store page (PG_DICT) ----------------------------------------- */
+
+static bool pick_dict_file(HWND owner, WCHAR *out, int cap)
+{
+    IFileOpenDialog *d = NULL;
+    IShellItem *item = NULL;
+    WCHAR *path = NULL;
+    bool ok = false;
+    if (FAILED(com_create(&CLSID_FileOpenDialog, &IID_IFileOpenDialog, (void **)&d)))
+        return false;
+    COMDLG_FILTERSPEC f = {T(D_IMPORT_FILTER), L"*.sldict;*.tsv;*.txt"};
+    IFileOpenDialog_SetFileTypes(d, 1, &f);
+    DWORD opt = 0;
+    IFileOpenDialog_GetOptions(d, &opt);
+    IFileOpenDialog_SetOptions(d, opt | FOS_FORCEFILESYSTEM | FOS_FILEMUSTEXIST);
+    if (SUCCEEDED(IFileOpenDialog_Show(d, owner)) && SUCCEEDED(IFileOpenDialog_GetResult(d, &item))) {
+        if (SUCCEEDED(IShellItem_GetDisplayName(item, SIGDN_FILESYSPATH, &path))) {
+            ok = lstrlenW(path) < cap;
+            if (ok) lstrcpyW(out, path);
+            void(WINAPI * release)(void *) = (void(WINAPI *)(void *))(void *)GetProcAddress(GetModuleHandleW(L"ole32.dll"), "CoTaskMemFree");
+            if (release) release(path);
+        }
+        IShellItem_Release(item);
+    }
+    IFileOpenDialog_Release(d);
+    return ok;
+}
+
+static void fmt_entries(uint32_t n, WCHAR *out)
+{
+    if (n >= 1000)
+        wsprintfW(out, L"%u.%uK", n / 1000, (n % 1000) / 100);
+    else
+        wsprintfW(out, L"%u", n);
+}
+
+static void fmt_size(uint32_t bytes, WCHAR *out)
+{
+    if (bytes >= 1048576u) {
+        uint32_t tenths = (uint32_t)(((uint64_t)bytes * 10 + 524288u) >> 20);
+        wsprintfW(out, L"%u.%u MB", tenths / 10, tenths % 10);
+    } else if (bytes >= 1024u) {
+        wsprintfW(out, L"%u KB", (bytes + 512u) >> 10);
+    } else {
+        wsprintfW(out, L"%u B", bytes);
+    }
+}
+
+static int dict_sel_idx(void)
+{
+    HWND list = GetDlgItem(S.page[PG_DICT], IDC_D_LIST);
+    return (int)SendMessageW(list, LVM_GETNEXTITEM, (WPARAM)-1, LVNI_SELECTED);
+}
+
+static void dict_update_buttons(void)
+{
+    HWND p = S.page[PG_DICT];
+    int sel = dict_sel_idx();
+    const DictPackInfo *it = (sel >= 0 && sel < S.dict_store.count) ? &S.dict_store.items[sel] : NULL;
+    bool can_install = it && !it->local_only && (!it->installed || it->has_update);
+    bool can_remove = it && it->installed;
+
+    SetDlgItemTextW(p, IDC_D_INSTALL,
+                    S.dict_installing ? T(O_CANCEL_BTN)
+                    : (it && it->has_update) ? T(D_BTN_UPDATE)
+                                             : T(D_BTN_INSTALL));
+    EnableWindow(GetDlgItem(p, IDC_D_INSTALL), S.dict_installing ? !S.dict_cancel : (!S.dict_busy && can_install));
+    EnableWindow(GetDlgItem(p, IDC_D_REMOVE), !S.dict_busy && can_remove);
+    EnableWindow(GetDlgItem(p, IDC_D_REFRESH), !S.dict_busy);
+    EnableWindow(GetDlgItem(p, IDC_D_IMPORT), !S.dict_busy);
+    ShowWindow(GetDlgItem(p, IDC_D_BAR), S.dict_installing ? SW_SHOW : SW_HIDE);
+
+    if (it) {
+        Str info = {0};
+        if (it->desc[0]) {
+            str_add(&info, it->desc);
+            str_add(&info, L" ");
+        }
+        if (it->source[0]) {
+            str_add(&info, L"[");
+            str_add(&info, it->source);
+            if (it->license[0]) {
+                str_add(&info, L" · ");
+                str_add(&info, it->license);
+            }
+            str_add(&info, L"]");
+        }
+        SetDlgItemTextW(p, IDC_D_INFO, info.p ? info.p : L"");
+        str_free(&info);
+    } else {
+        SetDlgItemTextW(p, IDC_D_INFO, L"");
+    }
+}
+
+static void dict_populate_list(void)
+{
+    HWND p = S.page[PG_DICT];
+    HWND list = GetDlgItem(p, IDC_D_LIST);
+    int prev = dict_sel_idx();
+    S.dict_filling = true;
+    SendMessageW(list, WM_SETREDRAW, FALSE, 0);
+    SendMessageW(list, LVM_DELETEALLITEMS, 0, 0);
+    for (int i = 0; i < S.dict_store.count; i++) {
+        const DictPackInfo *it = &S.dict_store.items[i];
+        LVITEMW lv = {0};
+        lv.mask = LVIF_TEXT;
+        lv.iItem = i;
+        lv.pszText = (WCHAR *)it->name;
+        int row = (int)SendMessageW(list, LVM_INSERTITEMW, 0, (LPARAM)&lv);
+
+        WCHAR pair[36], ents[24], sz[24];
+        wsprintfW(pair, L"%s\x2192%s", it->src[0] ? it->src : L"*", it->dst[0] ? it->dst : L"vi");
+        fmt_entries(it->entries, ents);
+        fmt_size(it->size_bytes, sz);
+        const WCHAR *st = it->local_only ? T(D_ST_LOCAL)
+                        : it->has_update ? T(D_ST_UPDATE)
+                        : it->installed  ? T(D_ST_INSTALLED)
+                                         : T(D_ST_AVAILABLE);
+        lv.mask = LVIF_TEXT;
+        lv.iItem = row;
+        lv.iSubItem = 1; lv.pszText = pair; SendMessageW(list, LVM_SETITEMTEXTW, (WPARAM)row, (LPARAM)&lv);
+        lv.iSubItem = 2; lv.pszText = ents; SendMessageW(list, LVM_SETITEMTEXTW, (WPARAM)row, (LPARAM)&lv);
+        lv.iSubItem = 3; lv.pszText = sz;   SendMessageW(list, LVM_SETITEMTEXTW, (WPARAM)row, (LPARAM)&lv);
+        lv.iSubItem = 4; lv.pszText = (WCHAR *)st; SendMessageW(list, LVM_SETITEMTEXTW, (WPARAM)row, (LPARAM)&lv);
+
+        /* Checkbox: checked when installed & enabled */
+        UINT chk = (it->installed && it->enabled) ? 2u : 1u;
+        LVITEMW cs = {0};
+        cs.stateMask = LVIS_STATEIMAGEMASK;
+        cs.state = INDEXTOSTATEIMAGEMASK(chk);
+        SendMessageW(list, LVM_SETITEMSTATE, (WPARAM)row, (LPARAM)&cs);
+    }
+    SendMessageW(list, WM_SETREDRAW, TRUE, 0);
+    if (S.dict_store.count > 0)
+        apps_select(list, prev >= 0 && prev < S.dict_store.count ? prev : 0);
+    S.dict_filling = false;
+    dict_update_buttons();
+}
+
+static void dict_init_list(HWND page)
+{
+    HWND list = GetDlgItem(page, IDC_D_LIST);
+    list_look(list, LVS_EX_CHECKBOXES);
+    RECT rc;
+    GetClientRect(list, &rc);
+    int w = MAXI(200, rc.right - rc.left - GetSystemMetrics(SM_CXVSCROLL) - 4);
+    static const int kCols[5] = {S_D_COL_NAME, S_D_COL_LANG, S_D_COL_ENTRIES, S_D_COL_SIZE, S_D_COL_STATE};
+    int cw[5] = {w * 42 / 100, w * 14 / 100, w * 13 / 100, w * 14 / 100, 0};
+    cw[4] = MAXI(48, w - cw[0] - cw[1] - cw[2] - cw[3]);
+    for (int i = 0; i < 5; i++) {
+        LVCOLUMNW col = {0};
+        col.mask = LVCF_TEXT | LVCF_WIDTH;
+        col.cx = cw[i];
+        col.pszText = (WCHAR *)g_tr[kCols[i]];
+        SendMessageW(list, LVM_INSERTCOLUMNW, (WPARAM)i, (LPARAM)&col);
+    }
+    SendDlgItemMessageW(page, IDC_D_BAR, PBM_SETRANGE, 0, MAKELPARAM(0, 100));
+    ShowWindow(GetDlgItem(page, IDC_D_BAR), SW_HIDE);
+}
+
+typedef struct {
+    WCHAR repo_url[256];
+    WCHAR disabled[256];
+} DictFetchArg;
+
+static DWORD WINAPI dict_fetch_thread(void *arg)
+{
+    DictFetchArg *fa = arg;
+    DictStoreList *res = mem_alloc(sizeof *res);
+    bool ok = res && dict_store_fetch(fa->repo_url, fa->disabled, res);
+    mem_free(fa);
+    PostMessageW(S.dlg, WM_APP_DICT_LIST, ok ? 1 : 0, (LPARAM)res);
+    return 0;
+}
+
+static void dict_refresh_store(void)
+{
+    if (S.dict_busy)
+        return;
+    DictFetchArg *fa = mem_alloc(sizeof *fa);
+    if (!fa) return;
+    lstrcpynW(fa->repo_url, S.cfg.dict_repo_url, COUNTOF(fa->repo_url));
+    lstrcpynW(fa->disabled, S.cfg.dict_disabled, COUNTOF(fa->disabled));
+    HANDLE th = CreateThread(NULL, 0, dict_fetch_thread, fa, 0, NULL);
+    if (!th) {
+        mem_free(fa);
+        return;
+    }
+    CloseHandle(th);
+    S.dict_busy = true;
+    S.dict_loaded = true;
+    SetDlgItemTextW(S.page[PG_DICT], IDC_D_STATUS, T(D_LOADING));
+    dict_update_buttons();
+}
+
+static void dict_on_list_ready(bool fetched_ok, DictStoreList *list)
+{
+    S.dict_busy = false;
+    if (list) {
+        dict_store_free(&S.dict_store);
+        S.dict_store = *list;
+        mem_free(list);
+    }
+    dict_populate_list();
+    SetDlgItemTextW(S.page[PG_DICT], IDC_D_STATUS,
+                    fetched_ok ? (S.dict_store.from_local_store ? T(D_STORE_LOCAL) : T(D_STORE_READY))
+                               : T(D_STORE_OFFLINE));
+}
+
+typedef struct {
+    DictPackInfo item;
+    WCHAR local_dir[MAX_PATH];
+} DictInstallArg;
+
+static void dict_progress_cb(int pct, void *ctx)
+{
+    (void)ctx;
+    PostMessageW(S.dlg, WM_APP_DICT_PROGRESS, (WPARAM)pct, 0);
+}
+
+static DWORD WINAPI dict_install_thread(void *arg)
+{
+    DictInstallArg *ia = arg;
+    int r = dict_store_install(&ia->item, ia->local_dir, &S.dict_cancel, dict_progress_cb, NULL);
+    mem_free(ia);
+    PostMessageW(S.dlg, WM_APP_DICT_DONE, (WPARAM)r, 0);
+    return 0;
+}
+
+static void dict_install_selected(void)
+{
+    if (S.dict_installing) {
+        InterlockedExchange(&S.dict_cancel, 1);
+        dict_update_buttons();
+        return;
+    }
+    if (S.dict_busy)
+        return;
+    int sel = dict_sel_idx();
+    if (sel < 0 || sel >= S.dict_store.count)
+        return;
+    const DictPackInfo *it = &S.dict_store.items[sel];
+    if (it->local_only)
+        return;
+    /* Release memory-mapped handles in translate helper before overwriting file */
+    daemon_cmd(L"_dict_release", NULL);
+    Sleep(40);
+    DictInstallArg *ia = mem_alloc(sizeof *ia);
+    if (!ia) return;
+    ia->item = *it;
+    lstrcpynW(ia->local_dir, S.dict_store.local_store_dir, COUNTOF(ia->local_dir));
+    S.dict_cancel = 0;
+    HANDLE th = CreateThread(NULL, 0, dict_install_thread, ia, 0, NULL);
+    if (!th) {
+        mem_free(ia);
+        return;
+    }
+    CloseHandle(th);
+    S.dict_busy = true;
+    S.dict_installing = true;
+    SendDlgItemMessageW(S.page[PG_DICT], IDC_D_BAR, PBM_SETPOS, 0, 0);
+    SetDlgItemTextW(S.page[PG_DICT], IDC_D_STATUS, T(U_DOWNLOADING));
+    dict_update_buttons();
+}
+
+static void dict_on_install_done(int r)
+{
+    S.dict_busy = false;
+    S.dict_installing = false;
+    S.dict_cancel = 0;
+    if (r == DICT_GET_OK) {
+        daemon_cmd(L"_reload", NULL);
+        dict_refresh_store();
+    } else {
+        SetDlgItemTextW(S.page[PG_DICT], IDC_D_STATUS,
+                        r == DICT_GET_NET     ? T(U_DOWNLOAD_FAILED)
+                        : r == DICT_GET_CHECK ? T(O_CHECK_FAILED)
+                        : r == DICT_GET_WRITE ? T(O_WRITE_FAILED)
+                                              : L"");
+        dict_update_buttons();
+    }
+}
+
+static void dict_remove_selected(void)
+{
+    if (S.dict_busy) return;
+    int sel = dict_sel_idx();
+    if (sel < 0 || sel >= S.dict_store.count || !S.dict_store.items[sel].installed)
+        return;
+    daemon_cmd(L"_dict_release", NULL);
+    Sleep(50);
+    if (dict_remove_file(S.dict_store.items[sel].file)) {
+        dict_set_disabled(S.cfg.dict_disabled, COUNTOF(S.cfg.dict_disabled), S.dict_store.items[sel].id, false);
+        apply();
+        dict_refresh_store();
+    } else {
+        SetDlgItemTextW(S.page[PG_DICT], IDC_D_STATUS, T(O_WRITE_FAILED));
+    }
+}
+
+static void dict_import_local(void)
+{
+    if (S.dict_busy) return;
+    WCHAR path[MAX_PATH];
+    if (!pick_dict_file(S.dlg, path, COUNTOF(path)))
+        return;
+    daemon_cmd(L"_dict_release", NULL);
+    Sleep(40);
+    int r = dict_import_file(path);
+    if (r == DICT_GET_OK) {
+        SetDlgItemTextW(S.page[PG_DICT], IDC_D_STATUS, T(D_IMPORT_OK));
+        daemon_cmd(L"_reload", NULL);
+        dict_refresh_store();
+    } else {
+        SetDlgItemTextW(S.page[PG_DICT], IDC_D_STATUS, r == DICT_GET_WRITE ? T(O_WRITE_FAILED) : T(D_IMPORT_BAD));
+    }
+}
+
+static void dict_open_folder(void)
+{
+    WCHAR dir[MAX_PATH];
+    dict_dir(dir, COUNTOF(dir));
+    if (!dir[0]) return;
+    CreateDirectoryW(dir, NULL);
+    if (S.shell_exec)
+        S.shell_exec(S.dlg, L"open", dir, NULL, NULL, SW_SHOWNORMAL);
+}
+
 static void ensure_ini(WCHAR *path)
 {
     config_path(path, MAX_PATH);
@@ -1142,6 +1482,7 @@ static void show_trans_combos(void)
     SendMessageW(c_svc, CB_RESETCONTENT, 0, 0);
     SendMessageW(c_svc, CB_ADDSTRING, 0, (LPARAM)T(TR_SVC_GOOGLE));
     SendMessageW(c_svc, CB_ADDSTRING, 0, (LPARAM)T(TR_SVC_MYMEMORY));
+    SendMessageW(c_svc, CB_ADDSTRING, 0, (LPARAM)T(TR_SVC_DICT));
     SendMessageW(c_svc, CB_SETCURSEL, (WPARAM)CLAMPI(S.cfg.trans_service, 0, TR_SVC_COUNT - 1), 0);
 
     SendMessageW(c_src, CB_RESETCONTENT, 0, 0);
@@ -1229,7 +1570,7 @@ static void page_command(HWND page, int id, int code, HWND ctl)
         int lang = (int)SendMessageW(ctl, CB_GETCURSEL, 0, 0) - 1; /* the first entry is LG_AUTO */
         if (code != CBN_SELCHANGE || lang == lang_choice())
             return;
-        if (S.busy || S.ocr_busy) /* a worker thread is about to report to this window */
+        if (S.busy || S.ocr_busy || S.dict_busy) /* a worker thread is about to report to this window */
             SendMessageW(ctl, CB_SETCURSEL, (WPARAM)(lang_choice() + 1), 0);
         else
             set_language(lang);
@@ -1272,7 +1613,7 @@ static void page_command(HWND page, int id, int code, HWND ctl)
         }
         return;
     }
-    if (id >= IDC_HK_FIELD1 && id <= IDC_HK_FIELD9) {
+    if (id >= IDC_HK_FIELD1 && id <= IDC_HK_FIELD10) {
         int hk = id - IDC_HK_FIELD1 + 1;
         if (code == HKN_BEGIN) {
             daemon_cmd(L"_hotkeys", L"off"); /* let our own hotkeys reach the field */
@@ -1284,7 +1625,7 @@ static void page_command(HWND page, int id, int code, HWND ctl)
         }
         return;
     }
-    if (id >= IDC_HK_CLEAR1 && id <= IDC_HK_CLEAR9) {
+    if (id >= IDC_HK_CLEAR1 && id <= IDC_HK_CLEAR10) {
         int hk = id - IDC_HK_CLEAR1 + 1;
         S.cfg.mod[hk] = S.cfg.vk[hk] = 0;
         show_hotkeys();
@@ -1408,6 +1749,25 @@ static void page_command(HWND page, int id, int code, HWND ctl)
         S.cfg.trans_popup_pin = IsDlgButtonChecked(page, IDC_TR_PIN_POPUP) == BST_CHECKED;
         apply();
         break;
+    case IDC_D_INSTALL:
+        dict_install_selected();
+        break;
+    case IDC_D_REMOVE:
+        dict_remove_selected();
+        break;
+    case IDC_D_REFRESH:
+        dict_refresh_store();
+        break;
+    case IDC_D_IMPORT:
+        dict_import_local();
+        break;
+    case IDC_D_FOLDER:
+        dict_open_folder();
+        break;
+    case IDC_D_IN_TRANS:
+        S.cfg.dict_in_translate = IsDlgButtonChecked(page, IDC_D_IN_TRANS) == BST_CHECKED;
+        apply();
+        break;
     case IDC_REC_SYS:
         S.cfg.rec_sys_audio = IsDlgButtonChecked(page, IDC_REC_SYS) == BST_CHECKED;
         apply();
@@ -1520,6 +1880,15 @@ static void page_command(HWND page, int id, int code, HWND ctl)
             CheckDlgButton(page, IDC_TR_MOUSE, d.trans_mouse_mode ? BST_CHECKED : BST_UNCHECKED);
             CheckDlgButton(page, IDC_TR_INSTANT, d.trans_instant ? BST_CHECKED : BST_UNCHECKED);
             CheckDlgButton(page, IDC_TR_PIN_POPUP, d.trans_popup_pin ? BST_CHECKED : BST_UNCHECKED);
+        } else if (page == S.page[PG_DICT]) {
+            S.cfg.dict_in_translate = d.dict_in_translate;
+            S.cfg.dict_disabled[0] = 0;
+            S.cfg.dict_repo_url[0] = 0;
+            CheckDlgButton(page, IDC_D_IN_TRANS, d.dict_in_translate ? BST_CHECKED : BST_UNCHECKED);
+            for (int i = 0; i < S.dict_store.count; i++)
+                if (S.dict_store.items[i].installed)
+                    S.dict_store.items[i].enabled = true;
+            dict_populate_list();
         } else if (page == S.page[PG_UPDATE] && !S.portable) {
             S.cfg.auto_update = d.auto_update;
             CheckDlgButton(page, IDC_U_AUTO, d.auto_update ? BST_CHECKED : BST_UNCHECKED);
@@ -1540,6 +1909,35 @@ static INT_PTR CALLBACK page_proc(HWND h, UINT m, WPARAM wp, LPARAM lp)
     case WM_COMMAND:
         page_command(h, LOWORD(wp), HIWORD(wp), (HWND)lp);
         return TRUE;
+    case WM_NOTIFY: {
+        const NMHDR *nm = (const NMHDR *)lp;
+        if (h == S.page[PG_DICT] && nm->idFrom == IDC_D_LIST && nm->code == LVN_ITEMCHANGED) {
+            const NMLISTVIEW *lv = (const NMLISTVIEW *)lp;
+            if (!S.dict_filling && lv->iItem >= 0 && lv->iItem < S.dict_store.count) {
+                UINT diff = (lv->uOldState ^ lv->uNewState) & LVIS_STATEIMAGEMASK;
+                if (diff) {
+                    bool checked = ((lv->uNewState & LVIS_STATEIMAGEMASK) >> 12) == 2;
+                    DictPackInfo *it = &S.dict_store.items[lv->iItem];
+                    if (it->installed) {
+                        it->enabled = checked;
+                        dict_set_disabled(S.cfg.dict_disabled, COUNTOF(S.cfg.dict_disabled), it->id, !checked);
+                        apply();
+                    } else if (checked) {
+                        S.dict_filling = true;
+                        LVITEMW cs = {0};
+                        cs.stateMask = LVIS_STATEIMAGEMASK;
+                        cs.state = INDEXTOSTATEIMAGEMASK(1);
+                        SendMessageW(nm->hwndFrom, LVM_SETITEMSTATE, (WPARAM)lv->iItem, (LPARAM)&cs);
+                        S.dict_filling = false;
+                    }
+                }
+                if ((lv->uNewState & LVIS_SELECTED) != (lv->uOldState & LVIS_SELECTED))
+                    dict_update_buttons();
+            }
+            return TRUE;
+        }
+        break;
+    }
     case WM_DRAWITEM: {
         const DRAWITEMSTRUCT *di = (const DRAWITEMSTRUCT *)lp;
         int id = (int)di->CtlID, kind = RI_NONE;
@@ -1547,9 +1945,9 @@ static INT_PTR CALLBACK page_proc(HWND h, UINT m, WPARAM wp, LPARAM lp)
             draw_donate_qr(di);
             return TRUE;
         }
-        if (id >= IDC_HK_CLEAR1 && id <= IDC_HK_CLEAR9)
+        if (id >= IDC_HK_CLEAR1 && id <= IDC_HK_CLEAR10)
             kind = RI_CLEAR;
-        else if (id >= IDC_HK_STATE1 && id <= IDC_HK_STATE9) {
+        else if (id >= IDC_HK_STATE1 && id <= IDC_HK_STATE10) {
             int hk = id - IDC_HK_STATE1 + 1;
             kind = !S.cfg.vk[hk] || S.state[hk] == 2 ? RI_NONE : S.state[hk] ? RI_OK : RI_FAIL;
         } else if (id == IDC_HELPBTN)
@@ -1565,7 +1963,7 @@ static INT_PTR CALLBACK page_proc(HWND h, UINT m, WPARAM wp, LPARAM lp)
         }
         break;
     case WM_CTLCOLORSTATIC:
-        if (GetDlgCtrlID((HWND)lp) == IDC_HINT) { /* secondary text in gray */
+        if (GetDlgCtrlID((HWND)lp) == IDC_HINT || GetDlgCtrlID((HWND)lp) == IDC_D_INFO) { /* secondary text in gray */
             SetTextColor((HDC)wp, GetSysColor(COLOR_GRAYTEXT));
             SetBkMode((HDC)wp, TRANSPARENT);
             return (INT_PTR)GetStockObject(NULL_BRUSH);
@@ -1638,6 +2036,7 @@ static const struct {
     {PG_HOTKEYS, IDC_HK_LABEL7, S_H_TRANS_POPUP},
     {PG_HOTKEYS, IDC_HK_LABEL8, S_H_TRANS_WIN},
     {PG_HOTKEYS, IDC_HK_LABEL9, S_H_RECORD},
+    {PG_HOTKEYS, IDC_HK_LABEL10, S_H_DICT},
     {PG_HOTKEYS, IDC_HINT, S_H_HINT},
     {PG_HOTKEYS, IDC_HK_FULLSCREEN, S_H_FULLSCREEN},
     {PG_HOTKEYS, IDC_HK_APPS_LABEL, S_H_APPS},
@@ -1652,6 +2051,12 @@ static const struct {
     {PG_TRANSLATE, IDC_TR_INSTANT, S_TR_INSTANT},
     {PG_TRANSLATE, IDC_TR_PIN_POPUP, S_TR_POPUP_PIN},
     {PG_TRANSLATE, IDC_HINT, S_TR_HINT},
+    {PG_DICT, IDC_D_INSTALL, S_D_BTN_INSTALL},
+    {PG_DICT, IDC_D_REMOVE, S_D_BTN_REMOVE},
+    {PG_DICT, IDC_D_REFRESH, S_D_BTN_REFRESH},
+    {PG_DICT, IDC_D_IMPORT, S_D_BTN_IMPORT},
+    {PG_DICT, IDC_D_FOLDER, S_D_BTN_FOLDER},
+    {PG_DICT, IDC_D_IN_TRANS, S_D_IN_TRANS},
     {PG_UPDATE, IDC_U_CHECK, S_U_CHECK_BTN},
     {PG_UPDATE, IDC_U_INSTALL, S_U_INSTALL_BTN},
     {PG_UPDATE, IDC_U_AUTO, S_U_AUTO},
@@ -1699,7 +2104,7 @@ static INT_PTR CALLBACK main_proc(HWND h, UINT m, WPARAM wp, LPARAM lp)
         SetPropW(h, SETTINGS_MARK, (HANDLE)1);
         SetWindowTextW(h, T(SETTINGS_TITLE));
         static const int ids[PG_COUNT] = {IDD_PAGE_GENERAL, IDD_PAGE_CAPTURE, IDD_PAGE_RECORD, IDD_PAGE_HOTKEYS,
-                                           IDD_PAGE_TRANSLATE, IDD_PAGE_UPDATE, IDD_PAGE_OCR, IDD_PAGE_ABOUT};
+                                           IDD_PAGE_TRANSLATE, IDD_PAGE_DICT, IDD_PAGE_UPDATE, IDD_PAGE_OCR, IDD_PAGE_ABOUT};
         RECT rc;
         GetWindowRect(S.tabs, &rc);
         MapWindowPoints(NULL, h, (POINT *)&rc, 2);
@@ -1771,9 +2176,15 @@ static INT_PTR CALLBACK main_proc(HWND h, UINT m, WPARAM wp, LPARAM lp)
         CheckDlgButton(tr, IDC_TR_MOUSE, S.cfg.trans_mouse_mode ? BST_CHECKED : BST_UNCHECKED);
         CheckDlgButton(tr, IDC_TR_INSTANT, S.cfg.trans_instant ? BST_CHECKED : BST_UNCHECKED);
         CheckDlgButton(tr, IDC_TR_PIN_POPUP, S.cfg.trans_popup_pin ? BST_CHECKED : BST_UNCHECKED);
+        HWND dp = S.page[PG_DICT];
+        dict_init_list(dp);
+        CheckDlgButton(dp, IDC_D_IN_TRANS, S.cfg.dict_in_translate ? BST_CHECKED : BST_UNCHECKED);
+        dict_update_buttons();
         daemon_cmd(L"_hkstate", NULL);
         SendMessageW(S.tabs, TCM_SETCURSEL, (WPARAM)S.start_page, 0);
         select_page(S.start_page);
+        if (S.start_page == PG_DICT)
+            dict_refresh_store();
         if (S.start_page == PG_UPDATE)
             upd_check();
         if (S.start_page == PG_OCR && S.ocr_auto)
@@ -1789,6 +2200,9 @@ static INT_PTR CALLBACK main_proc(HWND h, UINT m, WPARAM wp, LPARAM lp)
         return TRUE;
     }
     case WM_DESTROY:
+        InterlockedExchange(&S.dict_cancel, 1);
+        dict_store_free(&S.dict_store);
+        S.dict_loaded = false;
         if (S.qr_bmp) {
             DeleteObject(S.qr_bmp);
             S.qr_bmp = NULL;
@@ -1797,8 +2211,12 @@ static INT_PTR CALLBACK main_proc(HWND h, UINT m, WPARAM wp, LPARAM lp)
         return FALSE;
     case WM_NOTIFY: {
         const NMHDR *nm = (const NMHDR *)lp;
-        if (nm->idFrom == IDC_TABS && nm->code == TCN_SELCHANGE)
-            select_page((int)SendMessageW(S.tabs, TCM_GETCURSEL, 0, 0));
+        if (nm->idFrom == IDC_TABS && nm->code == TCN_SELCHANGE) {
+            int pg = (int)SendMessageW(S.tabs, TCM_GETCURSEL, 0, 0);
+            select_page(pg);
+            if (pg == PG_DICT && !S.dict_loaded)
+                dict_refresh_store();
+        }
         return TRUE;
     }
     case WM_APP_UPD_CHECKED:
@@ -1835,6 +2253,8 @@ static INT_PTR CALLBACK main_proc(HWND h, UINT m, WPARAM wp, LPARAM lp)
         if ((int)wp >= 0 && (int)wp < PG_COUNT) {
             SendMessageW(S.tabs, TCM_SETCURSEL, wp, 0);
             select_page((int)wp);
+            if ((int)wp == PG_DICT && !S.dict_busy)
+                dict_refresh_store();
             if ((int)wp == PG_UPDATE)
                 upd_check();
             if ((int)wp == PG_OCR) {
@@ -1843,6 +2263,19 @@ static INT_PTR CALLBACK main_proc(HWND h, UINT m, WPARAM wp, LPARAM lp)
                     ocr_install();
             }
         }
+        return TRUE;
+    case WM_APP_DICT_LIST:
+        dict_on_list_ready(wp != 0, (DictStoreList *)lp);
+        return TRUE;
+    case WM_APP_DICT_PROGRESS: {
+        WCHAR t[48];
+        wsprintfW(t, T(U_DOWNLOAD_PCT), (int)wp);
+        SetDlgItemTextW(S.page[PG_DICT], IDC_D_STATUS, t);
+        SendDlgItemMessageW(S.page[PG_DICT], IDC_D_BAR, PBM_SETPOS, wp, 0);
+        return TRUE;
+    }
+    case WM_APP_DICT_DONE:
+        dict_on_install_done((int)wp);
         return TRUE;
     case WM_APP_OCR_PROGRESS: {
         WCHAR t[48];
@@ -1906,6 +2339,7 @@ int settings_main(HINSTANCE inst, const WCHAR *page)
     S.start_page = !page                                  ? PG_GENERAL
                    : arg_eq(page, L"record")              ? PG_RECORD
                    : arg_eq(page, L"translate")           ? PG_TRANSLATE
+                   : arg_eq(page, L"dict")                ? PG_DICT
                    : arg_eq(page, L"update")              ? PG_UPDATE
                    : arg_eq(page, L"ocr") || S.ocr_auto   ? PG_OCR
                    : arg_eq(page, L"about")               ? PG_ABOUT

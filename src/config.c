@@ -105,6 +105,7 @@ void config_defaults(Config *c)
     hotkey_parse(L"Ctrl+Q", &c->mod[HK_TRANS_POPUP], &c->vk[HK_TRANS_POPUP]);
     hotkey_parse(L"Ctrl+Shift+Q", &c->mod[HK_TRANS_WIN], &c->vk[HK_TRANS_WIN]);
     hotkey_parse(L"F2", &c->mod[HK_RECORD], &c->vk[HK_RECORD]);
+    hotkey_parse(L"Ctrl+Alt+D", &c->mod[HK_DICT], &c->vk[HK_DICT]);
     c->tray = true;
     c->pin_top = true;
     c->pin_text = true;
@@ -118,6 +119,7 @@ void config_defaults(Config *c)
     c->trans_mouse_mode = false;
     c->trans_instant = true;
     c->trans_popup_pin = false;
+    c->dict_in_translate = true;
     c->rec_fps = 30;
     c->rec_sys_audio = true;
     c->rec_mic = false;
@@ -144,10 +146,11 @@ static const WCHAR *kHkKeys[HK_COUNT] = {NULL,
                                          L"ocr_copy_hotkey",
                                          L"translate_hotkey",
                                          L"translate_win_hotkey",
-                                         L"record_hotkey"};
+                                         L"record_hotkey",
+                                         L"dict_hotkey"};
 static const WCHAR *kThemes[] = {L"auto", L"light", L"dark"}; /* by THEME_* */
 static const WCHAR *kDetects[] = {L"controls", L"windows", L"elements"}; /* by DETECT_* */
-static const WCHAR *kTransServices[TR_SVC_COUNT] = {L"google", L"mymemory"};
+static const WCHAR *kTransServices[TR_SVC_COUNT] = {L"google", L"mymemory", L"dict"};
 /* the file names: two or more of y M d H m s in a row stand for that part of the time */
 static const WCHAR *kNames[NAME_COUNT] = {L"sniplite_yyyy-MM-dd_HH-mm-ss",   L"sniplite_yyyyMMdd_HHmmss",
                                           L"Screenshot_yyyy-MM-dd_HH-mm-ss", L"Screenshot_yyyyMMdd_HHmmss",
@@ -269,6 +272,7 @@ bool config_load(Config *c)
     c->trans_mouse_mode = GetPrivateProfileIntW(L"sniplite", L"trans_mouse_mode", 0, path) != 0;
     c->trans_instant = GetPrivateProfileIntW(L"sniplite", L"trans_instant", 1, path) != 0;
     c->trans_popup_pin = GetPrivateProfileIntW(L"sniplite", L"trans_popup_pin", 0, path) != 0;
+    c->dict_in_translate = GetPrivateProfileIntW(L"sniplite", L"dict_in_translate", 1, path) != 0;
     /* Recorder settings */
     int fps = (int)GetPrivateProfileIntW(L"sniplite", L"rec_fps", 30, path);
     c->rec_fps = fps >= 50 ? 60 : 30;
@@ -291,6 +295,8 @@ bool config_load(Config *c)
         ini_utf8(text, "quick_dir", c->save_dir, COUNTOF(c->save_dir));
     ini_utf8(text, "block_apps", c->block_apps, COUNTOF(c->block_apps));
     ini_utf8(text, "last_dir", c->last_dir, COUNTOF(c->last_dir));
+    ini_utf8(text, "dict_disabled", c->dict_disabled, COUNTOF(c->dict_disabled));
+    ini_utf8(text, "dict_repo_url", c->dict_repo_url, COUNTOF(c->dict_repo_url));
     mem_free(text);
     return true;
 }
@@ -322,10 +328,16 @@ bool config_save(const Config *c)
     str_add(&s, L"\r\n");
     str_addf(&s,
              L"trans_service=%s\r\ntrans_src=%s\r\ntrans_dst=%s\r\ntrans_alt=%s\r\n"
-             L"trans_double_ctrl=%d\r\ntrans_mouse_mode=%d\r\ntrans_instant=%d\r\ntrans_popup_pin=%d\r\n",
+             L"trans_double_ctrl=%d\r\ntrans_mouse_mode=%d\r\ntrans_instant=%d\r\ntrans_popup_pin=%d\r\n"
+             L"dict_in_translate=%d\r\n",
              kTransServices[CLAMPI(c->trans_service, 0, TR_SVC_COUNT - 1)], c->trans_src, c->trans_dst, c->trans_alt,
              c->trans_double_ctrl ? 1 : 0, c->trans_mouse_mode ? 1 : 0, c->trans_instant ? 1 : 0,
-             c->trans_popup_pin ? 1 : 0);
+             c->trans_popup_pin ? 1 : 0, c->dict_in_translate ? 1 : 0);
+    str_add(&s, L"dict_disabled=");
+    str_add(&s, c->dict_disabled);
+    str_add(&s, L"\r\ndict_repo_url=");
+    str_add(&s, c->dict_repo_url);
+    str_add(&s, L"\r\n");
     str_addf(&s,
              L"rec_fps=%d\r\nrec_sys_audio=%d\r\nrec_mic=%d\r\nrec_auto_zoom=%d\r\nrec_zoom_depth=%d\r\n"
              L"rec_ripple=%d\r\nrec_keys=%d\r\nrec_blur=%d\r\nrec_bg=%d\r\nrec_aspect=%d\r\n"

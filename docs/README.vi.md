@@ -42,8 +42,12 @@ Tải bộ cài đặt hoặc bản chạy ngay (Portable) mới nhất tại tr
   - **Tự đảo ngôn ngữ thông minh**: nếu văn bản đã là Tiếng Việt, tự động dịch sang ngôn ngữ đích phụ (mặc định: Tiếng Anh).
   - **Thay thế trực tiếp (Replace)**: thay thế ngay văn bản đang bôi đen bằng bản dịch chỉ với 1 nút bấm (`Ctrl+R`).
   - **Chế độ dịch chuột (Mouse Mode)**: tùy chọn bật biểu tượng dịch nổi mỗi khi kéo chuột chọn chữ.
-  - **Cửa sổ dịch 2 khung (`Ctrl+Shift+Q`)**: giao diện 2 khung kiểu QTranslate hỗ trợ tự động dịch khi ngừng gõ, đổi dịch vụ dịch (**Google Dịch** / **MyMemory**), nghe phát âm (TTS), sao chép và **Ghim bản dịch lên màn hình**.
+  - **Cửa sổ dịch 2 khung (`Ctrl+Shift+Q`)**: giao diện 2 khung kiểu QTranslate hỗ trợ tự động dịch khi ngừng gõ, đổi dịch vụ dịch (**Google Dịch** / **MyMemory** / **Từ điển ngoại tuyến**), nghe phát âm (TTS), sao chép và **Ghim bản dịch lên màn hình**.
   - **Kết hợp OCR + Dịch**: nhấn nút **Dịch** ngay trên bảng nhận diện chữ OCR hoặc chọn **Dịch văn bản (OCR)** từ menu chuột phải của ảnh đã ghim.
+- **Từ điển ngoại tuyến & Kho plugin từ điển (`Ctrl+Alt+D`)**:
+  - **Cửa sổ từ điển 2 cột**: tìm gợi ý tiền tố tức thì (< 1 ms, định dạng nhị phân nén khối `SLDICT v1` không tốn RAM nền), hỗ trợ tách đuôi động từ/danh từ tiếng Anh, tiểu từ tiếng Hàn và tách chữ Hán.
+  - **Tích hợp sẵn vào hộp dịch nhanh**: tự động đính kèm phiên âm IPA / Pinyin / Hán-Việt / Hanja và nghĩa chuẩn vào hộp dịch (và tự động dự phòng khi mất mạng).
+  - **Kho plugin từ điển (`Cài đặt → Từ điển`)**: tùy chọn tải, bật/tắt, gỡ bỏ hoặc nhập thêm tệp `.sldict` / `.tsv` với kiểm tra toàn vẹn SHA-256. Đi kèm kho 3 bộ từ điển nguồn mở tin cậy (`dict-store/`): **Anh - Việt** (121K mục từ), **Trung - Việt & Hán-Việt** (118K mục từ Giản + Phồn thể), **Hàn - Việt NIKL KRDict** (49K mục từ).
 - **Ghim màn hình (Pin)**: ghim ảnh chụp, văn bản hoặc bản dịch nổi trên mọi cửa sổ; lăn chuột để phóng to/thu nhỏ, `Ctrl+Cuộn` chỉnh độ mờ.
 - **Chụp cuộn trang dài (`Ctrl+L`)**: tự động ghép ảnh khi bạn cuộn trang.
 - **Quay màn hình & chỉnh sửa video (`F2` / `Ctrl+R`)**: quay vùng chọn, cửa sổ hoặc toàn màn hình ra MP4 (H.264 + AAC hệ thống/micro) không cần thư viện ngoài; tự động zoom mượt vào điểm bấm chuột, gợn sóng click, hiển thị phím tắt, nền mockup bo góc, cắt timeline và xuất MP4.
@@ -61,6 +65,7 @@ Tải bộ cài đặt hoặc bản chạy ngay (Portable) mới nhất tại tr
 | **Shift+F4** | Chụp vùng màn hình và sao chép chữ (OCR) |
 | **Ctrl+Q** hoặc **Nhấn Ctrl 2 lần** | Dịch nhanh văn bản đang bôi đen (Popup kiểu QTranslate) |
 | **Ctrl+Shift+Q** | Mở cửa sổ dịch 2 khung (tự động dịch văn bản đang chọn nếu có) |
+| **Ctrl+Alt+D** | Mở cửa sổ từ điển ngoại tuyến 2 cột (tự tra từ đang chọn) |
 | **Enter** | Sao chép ảnh chụp |
 | **Ctrl+S** | Lưu ảnh chụp |
 | **Ctrl+T** / **Chuột giữa** | Ghim ảnh chụp lên màn hình |

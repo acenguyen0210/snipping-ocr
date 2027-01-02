@@ -3,6 +3,7 @@
  * --update-check, --ocr, --quick-save, --uninstall), each its own short-lived process. */
 #include "common.h"
 #include "config.h"
+#include "dict.h"
 #include "image.h"
 #include "install.h"
 #include "lang.h"
@@ -298,7 +299,8 @@ static const WCHAR *kHkOpts[HK_COUNT + 1] = {NULL,
                                              L"--ocr-copy-hotkey",
                                              L"--translate-hotkey",
                                              L"--translate-win-hotkey",
-                                             L"--record-hotkey"};
+                                             L"--record-hotkey",
+                                             L"--dict-hotkey"};
 
 static bool start_opts_parse(int argc, WCHAR **argv, StartOpts *so, Str *err)
 {
@@ -369,7 +371,7 @@ static void status_text(Str *out)
 static void status_json(Str *out)
 {
     static const WCHAR *keys[HK_COUNT] = {NULL, L"capture", L"quick", L"pin", L"toggle_pins", L"ocr", L"ocr_copy",
-                                          L"translate", L"translate_win", L"record"};
+                                          L"translate", L"translate_win", L"record", L"dict"};
     str_addf(out, L"{\"running\":true,\"version\":\"%s\",\"pid\":%lu,\"backend\":\"%s\",\"capturing\":%s,\"recording\":%s,\"pins\":%d,",
              SNIPLITE_VERSION, GetCurrentProcessId(), shot_backend(), ov_active() ? L"true" : L"false",
              record_is_active() ? L"true" : L"false", pin_count());
@@ -407,6 +409,8 @@ static void tray_tip(WCHAR *tip, int cap)
         wsprintfW(t + lstrlenW(t), T(TRAY_TRANSLATE), D.hk[HK_TRANS_POPUP].text);
     if (D.hk[HK_RECORD].vk)
         wsprintfW(t + lstrlenW(t), T(TRAY_RECORD), D.hk[HK_RECORD].text);
+    if (D.hk[HK_DICT].vk)
+        wsprintfW(t + lstrlenW(t), T(TRAY_DICT), D.hk[HK_DICT].text);
     lstrcpynW(tip, t, cap);
 }
 
@@ -921,6 +925,31 @@ static int cmd_run(int argc, WCHAR **argv, const WCHAR *cwd, Str *out)
         str_free(&txt);
         return EXIT_OK;
     }
+    if (arg_eq(c, L"dict")) {
+        bool grab = opt_has(argc, argv, L"--grab");
+        Str txt = {0};
+        for (int i = 1; i < argc; i++) {
+            if (arg_eq(argv[i], L"--grab") || arg_eq(argv[i], L"--json"))
+                continue;
+            if (txt.n)
+                str_add(&txt, L" ");
+            str_add(&txt, argv[i]);
+        }
+        POINT pt = {0, 0};
+        GetCursorPos(&pt);
+        if (txt.n)
+            trans_text(TR_MODE_DICT, txt.p, pt, NULL);
+        else if (grab)
+            trans_trigger(TR_MODE_DICT);
+        else
+            trans_text(TR_MODE_DICT, L"", pt, NULL);
+        str_free(&txt);
+        return EXIT_OK;
+    }
+    if (arg_eq(c, L"_dict_release")) {
+        trans_dict_release();
+        return EXIT_OK;
+    }
     if (arg_eq(c, L"_translate") && argc >= 5) {
         int mode = arg_eq(argv[1], L"window") ? TR_MODE_WINDOW : TR_MODE_POPUP;
         int x = 0, y = 0;
@@ -972,7 +1001,7 @@ static int cmd_run(int argc, WCHAR **argv, const WCHAR *cwd, Str *out)
     /* sniplite was started while it runs (_again), or `settings`; `settings record`, `settings translate`,
      * `settings update`, `settings ocr`, `settings about`: on that tab */
     if (arg_eq(c, L"_again") || arg_eq(c, L"settings")) {
-        static const WCHAR *pages[] = {L"record", L"translate", L"update", L"ocr", L"about"};
+        static const WCHAR *pages[] = {L"record", L"translate", L"dict", L"update", L"ocr", L"about"};
         const WCHAR *page = NULL;
         for (int i = 0; argc > 1 && i < COUNTOF(pages); i++)
             if (arg_eq(argv[1], pages[i]))
@@ -1337,6 +1366,7 @@ enum {
     TM_RECORD,
     TM_PIN,
     TM_TRANSLATE,
+    TM_DICT,
     TM_MOUSE_MODE,
     TM_TOGGLE,
     TM_CLOSE_PINS,
@@ -1365,6 +1395,7 @@ static void tray_menu(POINT at)
     menu_item(m, TM_RECORD, T(M_RECORD), HK_RECORD, true);
     menu_item(m, TM_PIN, T(M_PIN), HK_PIN, true);
     menu_item(m, TM_TRANSLATE, T(M_TRANSLATE), HK_TRANS_WIN, true);
+    menu_item(m, TM_DICT, T(M_DICT), HK_DICT, true);
     AppendMenuW(m, MF_STRING | (D.cfg.trans_mouse_mode ? MF_CHECKED : 0), TM_MOUSE_MODE, T(M_MOUSE_MODE));
     AppendMenuW(m, MF_SEPARATOR, 0, NULL);
     menu_item(m, TM_TOGGLE, pins && !pin_any_visible() ? T(M_SHOW_PINS) : T(M_HIDE_PINS), HK_TOGGLE, pins);
@@ -1395,6 +1426,9 @@ static void tray_menu(POINT at)
         break;
     case TM_TRANSLATE:
         trans_text(TR_MODE_WINDOW, L"", at, NULL);
+        break;
+    case TM_DICT:
+        trans_text(TR_MODE_DICT, L"", at, NULL);
         break;
     case TM_MOUSE_MODE:
         D.cfg.trans_mouse_mode = !D.cfg.trans_mouse_mode;
@@ -1500,6 +1534,8 @@ static LRESULT CALLBACK daemon_proc(HWND h, UINT m, WPARAM wp, LPARAM lp)
             trans_trigger(TR_MODE_WINDOW);
         } else if (wp == HK_RECORD) {
             record_toggle_or_launch();
+        } else if (wp == HK_DICT) {
+            trans_trigger(TR_MODE_DICT);
         }
         return 0;
     case WM_APP_TRANS_TRIGGER:
@@ -1684,6 +1720,8 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE prev, PWSTR cmdline, int show)
         return ocr_helper(argc, argv);
     if (argc > 1 && (arg_eq(argv[1], L"--translate") || arg_eq(argv[1], L"--translate-cli")))
         return trans_helper(argc, argv);
+    if (argc > 1 && arg_eq(argv[1], L"--dict-cli"))
+        return dict_cli_run(argc, argv);
     if (argc > 1 && (arg_eq(argv[1], L"--record-launcher") || arg_eq(argv[1], L"--record") ||
                      arg_eq(argv[1], L"--record-editor")))
         return record_helper(argc, argv);

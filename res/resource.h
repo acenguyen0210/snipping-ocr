@@ -12,6 +12,7 @@
 #define IDD_PAGE_ABOUT 113
 #define IDD_PAGE_TRANSLATE 117
 #define IDD_PAGE_RECORD 118
+#define IDD_PAGE_DICT 119
 
 #define IDC_AUTOSTART 120
 #define IDC_TRAY 121
@@ -48,6 +49,7 @@
 #define IDC_HK_FIELD7 146
 #define IDC_HK_FIELD8 147
 #define IDC_HK_FIELD9 148
+#define IDC_HK_FIELD10 149
 #define IDC_HK_CLEAR1 150
 #define IDC_HK_CLEAR2 151
 #define IDC_HK_CLEAR3 152
@@ -57,6 +59,7 @@
 #define IDC_HK_CLEAR7 156
 #define IDC_HK_CLEAR8 157
 #define IDC_HK_CLEAR9 158
+#define IDC_HK_CLEAR10 159
 #define IDC_HK_STATE1 160
 #define IDC_HK_STATE2 161
 #define IDC_HK_STATE3 162
@@ -66,6 +69,7 @@
 #define IDC_HK_STATE7 166
 #define IDC_HK_STATE8 167
 #define IDC_HK_STATE9 168
+#define IDC_HK_STATE10 169
 
 #define IDD_SHORTCUTS 170
 #define IDC_LIST 171
@@ -103,6 +107,7 @@
 #define IDC_HK_LABEL7 242
 #define IDC_HK_LABEL8 243
 #define IDC_HK_LABEL9 246
+#define IDC_HK_LABEL10 247
 #define IDC_TAGLINE 244
 #define IDC_LICENSE 245
 #define IDC_EXIT_ASK 195
@@ -167,6 +172,18 @@
 #define IDC_REC_CORNER 297
 #define IDC_REC_SHADOW 298
 #define IDC_REC_OPEN 299
+
+/* preferences: the dictionary plugin store page */
+#define IDC_D_LIST 300
+#define IDC_D_INSTALL 301
+#define IDC_D_REMOVE 302
+#define IDC_D_REFRESH 303
+#define IDC_D_IMPORT 304
+#define IDC_D_FOLDER 305
+#define IDC_D_BAR 306
+#define IDC_D_STATUS 307
+#define IDC_D_INFO 308
+#define IDC_D_IN_TRANS 309
 
 /* the question before a capture is left (main.c) */
 #define IDD_LEAVE 114

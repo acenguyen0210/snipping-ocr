@@ -14,11 +14,12 @@ enum {
     HK_TRANS_POPUP,
     HK_TRANS_WIN,
     HK_RECORD,
+    HK_DICT,
     HK_COUNT
 };
 enum { THEME_AUTO, THEME_LIGHT, THEME_DARK }; /* the capture's bars: as Windows is set, or always one */
 enum { NAME_COUNT = 7, NAME_CAP = 32 };       /* the file names to choose from; room for the longest, with its 0 */
-enum { TR_SVC_GOOGLE = 0, TR_SVC_MYMEMORY, TR_SVC_COUNT };
+enum { TR_SVC_GOOGLE = 0, TR_SVC_MYMEMORY, TR_SVC_DICT, TR_SVC_COUNT };
 
 typedef struct {
     UINT mod[HK_COUNT], vk[HK_COUNT]; /* index HK_*; vk 0 = no hotkey */
@@ -45,6 +46,10 @@ typedef struct {
     bool trans_mouse_mode;            /* show floating translate icon after mouse selection */
     bool trans_instant;               /* auto-translate while typing in translator window */
     bool trans_popup_pin;             /* keep popup open until Esc / close button */
+    /* Offline dictionary & plugin store settings */
+    bool dict_in_translate;           /* auto-include offline dictionary lookup inside translate popup/window */
+    WCHAR dict_disabled[256];         /* disabled dictionary plugin IDs separated by | */
+    WCHAR dict_repo_url[256];         /* custom plugin registry.json URL; empty = default GitHub repo */
     /* Screen recorder settings */
     int rec_fps;                      /* 30 or 60 */
     bool rec_sys_audio;               /* WASAPI loopback system audio */

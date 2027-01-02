@@ -32,7 +32,8 @@
 - **Light**: about 520 KB, nothing else to install; the capture and drawing core is written in assembly
 - **Pins**: pin a screenshot, note or translation on top of every other window, so it stays in view while you work
 - **Complete**: screenshots, pins, arrows, text, mosaic, spotlight, magnifier: it is all there
-- **Instant translation (QTranslate style)**: highlight text in any app (`Ctrl+Q` or Double-Ctrl) for an instant popup with phonetics, dictionary and one-click Replace (`Ctrl+R`); or open the 2-pane translator window (`Ctrl+Shift+Q`) with live typing translation, Google / MyMemory, TTS and OCR + Translate
+- **Instant translation (QTranslate style)**: highlight text in any app (`Ctrl+Q` or Double-Ctrl) for an instant popup with phonetics, dictionary and one-click Replace (`Ctrl+R`); or open the 2-pane translator window (`Ctrl+Shift+Q`) with live typing translation, Google / MyMemory / Offline Dictionary, TTS and OCR + Translate
+- **Offline dictionary & plugin store (`Ctrl+Alt+D`)**: 2-pane instant lookup window with real-time prefix suggestions, morphological stemming (EN/KO/ZH), and built-in Plugin Store in **Settings → Dictionary** to download verified open-source packs (**English–Vietnamese**, **Chinese–Vietnamese & Sino-Vietnamese**, **Korean–Vietnamese**) or import custom `.sldict`/`.tsv` files (`dict-store/`)
 - **Text recognition**: read the text in a capture, tables included; an optional module that runs entirely on your computer
 - **Long screenshots**: scroll a page and it is stitched together as you go
 - **Screen recording & video editor**: record the screen (area, window, or full screen) with system audio and microphone to MP4 (H.264/AAC), automatic zoom on mouse clicks, click ripples, shortcut captions, background mockups, timeline trimming, and zero external dependencies
@@ -61,6 +62,7 @@ There are two portable versions too, with nothing to install: `sniplite_<version
 | **Shift+F4** | Capture and copy the text |
 | **Ctrl+Q** / **Double Ctrl** | Quick translate selected text in any app (Popup) |
 | **Ctrl+Shift+Q** | Open 2-pane translator window (auto-translates selection) |
+| **Ctrl+Alt+D** | Open 2-pane offline dictionary (auto-looks up selection) |
 | **Enter** | Copy the capture |
 | **Ctrl+S** | Save the capture |
 | **Ctrl+T** | Pin the capture to the screen |

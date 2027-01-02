@@ -18,6 +18,7 @@
 enum {
     TR_MODE_POPUP = 0,
     TR_MODE_WINDOW = 1,
+    TR_MODE_DICT = 2,
 };
 
 typedef struct {
@@ -37,6 +38,7 @@ void trans_shutdown(void);
 void trans_trigger(int mode);
 void trans_text(int mode, const WCHAR *text, POINT at, HWND target_wnd);
 void trans_mouse_event(WPARAM wp, LPARAM lp);
+void trans_dict_release(void);
 
 /* Helper side (`sniplite.exe --translate` and `sniplite.exe --translate-cli`) */
 int trans_helper(int argc, WCHAR **argv);

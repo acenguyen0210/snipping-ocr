@@ -112,3 +112,7 @@ typedef struct {
 } Img;
 bool img_create(Img *im, int w, int h);
 void img_destroy(Img *im);
+
+/* Shared zero-CRT SHA-256 and RFC 1951 raw inflate (util.c). */
+void util_sha256(const uint8_t *p, size_t n, uint8_t out[32]);
+bool util_inflate(const uint8_t *in, size_t inlen, uint8_t *out, size_t outlen);
