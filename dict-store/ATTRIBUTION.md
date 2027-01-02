@@ -18,3 +18,8 @@ Tất cả các gói từ điển trong kho `dict-store/packs/` đều được 
 - **Nguồn chính**: **Từ điển cơ bản tiếng Hàn — 한국어기초사전 (KRDict)** phiên bản tiếng Việt do **Viện Quốc ngữ Quốc gia Hàn Quốc (National Institute of Korean Language — NIKL)** xuất bản tại [krdict.korean.go.kr](https://krdict.korean.go.kr/vie/mainAction), trích xuất từ bản phát hành mở [Lyroxide/yomitan-ko-dic](https://github.com/Lyroxide/yomitan-ko-dic).
 - **Giấy phép**: [Creative Commons Attribution-ShareAlike 2.0 Korea (CC BY-SA 2.0 KR)](https://creativecommons.org/licenses/by-sa/2.0/kr/).
 - **Thay đổi đã thực hiện**: Gộp các mục đồng âm theo từ khóa Hangul, giữ nguyên chữ Hán (Hanja), dạng biến thể chia từ, nghĩa tiếng Việt chính thức và ví dụ chọn lọc, đóng gói sang `SLDICT v1`.
+
+## 4. Bộ 4 Từ điển Chuyên ngành Kỹ thuật & Kinh tế Prodict (`en-vi-tech`, `vi-en-tech`, `en-vi-biz`, `vi-en-biz`)
+- **Nguồn chính**: Bộ lưu trữ cộng đồng StarDict [catusf/tudien](https://github.com/catusf/tudien/releases/tag/v4.4) (`Prodict_EV_Tech`, `Prodict_VE_Tech`, `Prodict_EV_business`, `Prodict_VE_business`).
+- **Phạm vi**: Kỹ thuật chuyên ngành (điện - điện tử, cơ khí, xây dựng, tự động hóa, CNTT, vật liệu, năng lượng) và Kinh tế - Thương mại - Hợp đồng (Anh ↔ Việt).
+- **Thay đổi đã thực hiện**: Làm sạch mã đánh dấu Prodict, chuẩn hóa tiêu đề lĩnh vực, tách các cụm từ chuyên ngành ghép dính theo bảng mục từ và đóng gói sang `SLDICT v1`.

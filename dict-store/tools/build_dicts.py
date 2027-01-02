@@ -19,9 +19,11 @@ import argparse
 import ast
 import csv
 import datetime
+import gzip
 import json
 import re
 import sqlite3
+import struct
 import sys
 import urllib.request
 import zipfile
@@ -38,6 +40,10 @@ SOURCES = {
     "CVDICT.u8": "https://raw.githubusercontent.com/ph0ngp/CVDICT/main/CVDICT.u8",
     "hanviet.csv": "https://raw.githubusercontent.com/ph0ngp/hanviet-pinyin-wordlist/main/hanviet.csv",
     "ko-vi-krdict-full.zip": "https://github.com/Lyroxide/yomitan-ko-dic/releases/download/2.0.0/KO-VI.KRDICT.261203.zip",
+    "Prodict_EV_Tech.stardict.zip": "https://github.com/catusf/tudien/releases/download/v4.4/Prodict_EV_Tech.stardict.zip",
+    "Prodict_VE_Tech.stardict.zip": "https://github.com/catusf/tudien/releases/download/v4.4/Prodict_VE_Tech.stardict.zip",
+    "Prodict_EV_business.stardict.zip": "https://github.com/catusf/tudien/releases/download/v4.4/Prodict_EV_business.stardict.zip",
+    "Prodict_VE_business.stardict.zip": "https://github.com/catusf/tudien/releases/download/v4.4/Prodict_VE_business.stardict.zip",
 }
 
 EN_POS_MAP = {
@@ -495,6 +501,197 @@ def build_ko_vi(raw_dir: Path, packs_dir: Path) -> dict:
     return {**meta, **stat}
 
 
+def _load_stardict_zip(zpath: Path) -> list[tuple[str, str]]:
+    with zipfile.ZipFile(zpath) as z:
+        names = z.namelist()
+        idx_name = next(n for n in names if n.endswith(".idx"))
+        dict_name = next(n for n in names if n.endswith(".dict.dz") or n.endswith(".dict"))
+        idx = z.read(idx_name)
+        raw_db = z.read(dict_name)
+        db = gzip.decompress(raw_db) if dict_name.endswith(".dz") else raw_db
+
+    entries: list[tuple[str, str]] = []
+    pos = 0
+    n = len(idx)
+    while pos < n:
+        nul = idx.index(0, pos)
+        w = idx[pos:nul].decode("utf-8", errors="replace").strip()
+        off, size = struct.unpack_from(">II", idx, nul + 1)
+        pos = nul + 9
+        if w and not w.startswith("##"):
+            entries.append((w, db[off : off + size].decode("utf-8", errors="replace")))
+    return entries
+
+
+_PAREN_RE = re.compile(r"\s*\([^)]*\)\s*")
+
+
+def _split_prodict_glued(text: str, hw_low: str, word_set: set[str]) -> str:
+    """Split glued '<known_headword>: <def>' and '<known_headword>\\xa0<def>' sub-phrases."""
+    out: list[str] = []
+    last = 0
+    # Match either ": " or "\xa0" delimiters
+    for m in re.finditer(r": |\xa0", text):
+        delim_pos = m.start()
+        is_nbsp = text[delim_pos] == "\xa0"
+        win_start = max(last, delim_pos - 85)
+        best_start = None
+        for i in range(win_start, delim_pos):
+            cand = text[i:delim_pos]
+            if not cand or cand[0] == " " or len(cand) < 2:
+                continue
+            cl = cand.lower()
+            if is_nbsp and hw_low not in cl:
+                continue
+            if cl in word_set or _PAREN_RE.sub(" ", cl).strip() in word_set:
+                if i == win_start or text[i - 1] != " ":
+                    best_start = i
+                    break
+        if best_start is not None and best_start > last:
+            out.append(text[last:best_start])
+            if is_nbsp:
+                out.append("\n    - " + text[best_start:delim_pos] + ": ")
+                last = delim_pos + 1
+            else:
+                out.append("\n    - ")
+                last = best_start
+        elif best_start == last and is_nbsp:
+            out.append("\n    - " + text[best_start:delim_pos] + ": ")
+            last = delim_pos + 1
+    out.append(text[last:])
+    return "".join(out)
+
+
+def _format_prodict_entry(word: str, body: str, word_set: set[str]) -> str:
+    s = body.replace("\r\n", "\n")
+    s = re.sub(r"^`1`[^\n]*\n?", "", s)
+    s = re.sub(r"`\d+`", "", s)
+    s = re.sub(r"Lĩnh vực:\s*([^\xa0\n]+)\xa0?", "\n▸ Lĩnh vực: \\1\n\xa0", s)
+    s = re.sub(r"Giải thích (?:VN|EN):\s*", "\n  → Giải thích: ", s)
+
+    hw_low = word.strip().lower()
+    raw_lines: list[str] = []
+    for line in s.split("\n"):
+        if not line.strip():
+            continue
+        if line.startswith("▸ "):
+            raw_lines.append(line.strip())
+            continue
+        is_explain = line.startswith("  → ")
+        # First pass: split glued compound entries using dictionary's own headword set
+        split_s = _split_prodict_glued(line, hw_low, word_set)
+        for seg_idx, part in enumerate(split_s.split("\n")):
+            if not part.strip():
+                continue
+            if part.startswith("    - "):
+                # Any remaining \xa0 inside a subphrase means next primary meaning starts there
+                chunks = [c.strip() for c in part[6:].split("\xa0") if c.strip()]
+                if chunks:
+                    raw_lines.append("    - " + chunks[0])
+                    for extra in chunks[1:]:
+                        raw_lines.append("  • " + extra)
+            elif is_explain and seg_idx == 0:
+                chunks = [c.strip() for c in part.split("\xa0") if c.strip()]
+                if chunks:
+                    raw_lines.append("  " + chunks[0])
+                    for extra in chunks[1:]:
+                        raw_lines.append("  • " + extra)
+            else:
+                for chunk in part.split("\xa0"):
+                    c = chunk.strip()
+                    if c:
+                        raw_lines.append("  • " + c)
+
+    out = [word]
+    seen: set[str] = set()
+    subs = 0
+    for l in raw_lines:
+        if l in seen:
+            continue
+        if l.startswith("    - "):
+            if subs >= 16:
+                continue
+            subs += 1
+        seen.add(l)
+        out.append(l)
+    return "\n".join(out) if len(out) > 1 else ""
+
+
+PRODICT_SPECS = [
+    {
+        "zip": "Prodict_EV_Tech.stardict.zip",
+        "id": "en-vi-tech",
+        "file": "en-vi-tech.sldict",
+        "name": "Anh - Việt Kỹ thuật (Prodict)",
+        "src": "en",
+        "dst": "vi",
+        "source": "Prodict EV Technical v1.1 (via catusf/tudien)",
+        "license": "Community / Freeware Archive",
+        "description": "Từ điển chuyên ngành kỹ thuật Anh - Việt (~253.000 mục từ): điện - điện tử, cơ khí, xây dựng, tự động hóa, CNTT, vật liệu, năng lượng.",
+    },
+    {
+        "zip": "Prodict_VE_Tech.stardict.zip",
+        "id": "vi-en-tech",
+        "file": "vi-en-tech.sldict",
+        "name": "Việt - Anh Kỹ thuật (Prodict)",
+        "src": "vi",
+        "dst": "en",
+        "source": "Prodict VE Technical v1.0 (via catusf/tudien)",
+        "license": "Community / Freeware Archive",
+        "description": "Từ điển chuyên ngành kỹ thuật Việt - Anh (~72.000 mục từ) hỗ trợ tra ngược thuật ngữ kỹ thuật, cơ điện, xây dựng sang tiếng Anh.",
+    },
+    {
+        "zip": "Prodict_EV_business.stardict.zip",
+        "id": "en-vi-biz",
+        "file": "en-vi-biz.sldict",
+        "name": "Anh - Việt Kinh tế & Thương mại (Prodict)",
+        "src": "en",
+        "dst": "vi",
+        "source": "Prodict EV Business v1.1 (via catusf/tudien)",
+        "license": "Community / Freeware Archive",
+        "description": "Từ điển chuyên ngành kinh tế, tài chính, đấu thầu, hợp đồng & thương mại Anh - Việt (~70.000 mục từ).",
+    },
+    {
+        "zip": "Prodict_VE_business.stardict.zip",
+        "id": "vi-en-biz",
+        "file": "vi-en-biz.sldict",
+        "name": "Việt - Anh Kinh tế & Thương mại (Prodict)",
+        "src": "vi",
+        "dst": "en",
+        "source": "Prodict VE Business v1.0 (via catusf/tudien)",
+        "license": "Community / Freeware Archive",
+        "description": "Từ điển chuyên ngành kinh tế, tài chính, đấu thầu & thương mại Việt - Anh (~89.000 mục từ).",
+    },
+]
+
+
+def build_prodict(raw_dir: Path, packs_dir: Path, spec: dict) -> dict:
+    zpath = ensure_file(raw_dir, spec["zip"])
+    print(f"[build] {spec['id']} from {spec['zip']} ...")
+    entries = _load_stardict_zip(zpath)
+    word_set = {w.lower() for w, _ in entries}
+
+    records: list[tuple[list[str], str]] = []
+    for w, body in entries:
+        formatted = _format_prodict_entry(w, body, word_set)
+        if formatted:
+            records.append(([w], formatted))
+
+    meta = {
+        "id": spec["id"],
+        "name": spec["name"],
+        "src": spec["src"],
+        "dst": spec["dst"],
+        "version": "1.0.0",
+        "source": spec["source"],
+        "license": spec["license"],
+        "description": spec["description"],
+    }
+    stat = write_sldict(packs_dir / spec["file"], meta, records)
+    print(f"  -> {spec['file']}: {stat['entries']} entries, {stat['size_bytes'] / 1048576:.2f} MB")
+    return {**meta, **stat}
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description="Build sniplite dictionary plugin store packs & registry.json")
     ap.add_argument("--raw-dir", type=Path, default=Path(__file__).resolve().parent / ".cache")
@@ -509,7 +706,7 @@ def main() -> int:
         build_en_vi(args.raw_dir, packs_dir),
         build_zh_vi(args.raw_dir, packs_dir),
         build_ko_vi(args.raw_dir, packs_dir),
-    ]
+    ] + [build_prodict(args.raw_dir, packs_dir, spec) for spec in PRODICT_SPECS]
 
     registry = {
         "schema_version": 1,

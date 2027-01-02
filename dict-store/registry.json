@@ -47,6 +47,66 @@
       "source": "National Institute of Korean Language (KRDict / 한국어기초사전)",
       "license": "CC BY-SA 2.0 KR",
       "description": "Từ điển Hàn - Việt chính thống từ Viện Quốc ngữ Quốc gia Hàn Quốc (NIKL KRDict) với hơn 50.000 mục từ, chữ Hán (Hanja), dạng chia từ, nghĩa tiếng Việt và ví dụ."
+    },
+    {
+      "id": "en-vi-tech",
+      "name": "Anh - Việt Kỹ thuật (Prodict)",
+      "src": "en",
+      "dst": "vi",
+      "version": "1.0.0",
+      "entries": 252162,
+      "size_bytes": 16842792,
+      "sha256": "a2fd784b6a4d9709c0fa00f7f607362603f93be0e20ed46558755f8cda630423",
+      "file": "en-vi-tech.sldict",
+      "url": "https://raw.githubusercontent.com/acenguyen0210/snipping-ocr/main/dict-store/packs/en-vi-tech.sldict",
+      "source": "Prodict EV Technical v1.1 (via catusf/tudien)",
+      "license": "Community / Freeware Archive",
+      "description": "Từ điển chuyên ngành kỹ thuật Anh - Việt (~253.000 mục từ): điện - điện tử, cơ khí, xây dựng, tự động hóa, CNTT, vật liệu, năng lượng."
+    },
+    {
+      "id": "vi-en-tech",
+      "name": "Việt - Anh Kỹ thuật (Prodict)",
+      "src": "vi",
+      "dst": "en",
+      "version": "1.0.0",
+      "entries": 72290,
+      "size_bytes": 5484929,
+      "sha256": "d5b867c92401c13835590a667622baeb1e11b2c1738b131a3836322e26ac06dc",
+      "file": "vi-en-tech.sldict",
+      "url": "https://raw.githubusercontent.com/acenguyen0210/snipping-ocr/main/dict-store/packs/vi-en-tech.sldict",
+      "source": "Prodict VE Technical v1.0 (via catusf/tudien)",
+      "license": "Community / Freeware Archive",
+      "description": "Từ điển chuyên ngành kỹ thuật Việt - Anh (~72.000 mục từ) hỗ trợ tra ngược thuật ngữ kỹ thuật, cơ điện, xây dựng sang tiếng Anh."
+    },
+    {
+      "id": "en-vi-biz",
+      "name": "Anh - Việt Kinh tế & Thương mại (Prodict)",
+      "src": "en",
+      "dst": "vi",
+      "version": "1.0.0",
+      "entries": 70101,
+      "size_bytes": 4388621,
+      "sha256": "536346618d84a17903950702b10289037efcea7f9c28b97e0a1bcebd3c933c75",
+      "file": "en-vi-biz.sldict",
+      "url": "https://raw.githubusercontent.com/acenguyen0210/snipping-ocr/main/dict-store/packs/en-vi-biz.sldict",
+      "source": "Prodict EV Business v1.1 (via catusf/tudien)",
+      "license": "Community / Freeware Archive",
+      "description": "Từ điển chuyên ngành kinh tế, tài chính, đấu thầu, hợp đồng & thương mại Anh - Việt (~70.000 mục từ)."
+    },
+    {
+      "id": "vi-en-biz",
+      "name": "Việt - Anh Kinh tế & Thương mại (Prodict)",
+      "src": "vi",
+      "dst": "en",
+      "version": "1.0.0",
+      "entries": 89163,
+      "size_bytes": 6490868,
+      "sha256": "5ec2e8ee5b801fa373e5276b48823cac7bb10fc16d7ed54a247def19808cd02e",
+      "file": "vi-en-biz.sldict",
+      "url": "https://raw.githubusercontent.com/acenguyen0210/snipping-ocr/main/dict-store/packs/vi-en-biz.sldict",
+      "source": "Prodict VE Business v1.0 (via catusf/tudien)",
+      "license": "Community / Freeware Archive",
+      "description": "Từ điển chuyên ngành kinh tế, tài chính, đấu thầu & thương mại Việt - Anh (~89.000 mục từ)."
     }
   ]
 }
